@@ -1815,9 +1815,9 @@ $('btn-to-cert').onclick=()=>{
   clearProg();
   show('s-cert');
 };
-/* 保存证书记录：玩家自己的 swb_cert + 管理面板列表 swb_users */
+/* 保存证书记录：玩家自己的 swb_cert + 管理面板列表 swb_users + 云端同步 */
 function saveCertRecord(){
-  const rec={name:S.name, r1:S.r1.slice(), r2:S.r2.slice(), ending:S._ending, survived:S.survived, date:certDate()};
+  const rec={name:S.name, r1:S.r1.slice(), r2:S.r2.slice(), ending:S._ending, survived:S.survived, date:certDate(), _ts:Date.now()};
   try{
     localStorage.setItem('swb_cert', JSON.stringify(rec));
     let users=JSON.parse(localStorage.getItem('swb_users')||'[]');
@@ -1826,6 +1826,50 @@ function saveCertRecord(){
     users.push(rec);
     localStorage.setItem('swb_users', JSON.stringify(users));
   }catch(e){}
+  cloudPush(rec);
+}
+/* —— 云端同步（后端：records-server，跨设备共享记录） —— */
+const CLOUD_API='__CLOUD_URL__/api/records';
+function cloudPush(rec){
+  if(!CLOUD_API||CLOUD_API.indexOf('__')===0) return;
+  fetch(CLOUD_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)})
+    .then(r=>r.json()).then(d=>{ if(d&&d.ok) toast(T('记录已同步到云端')); }).catch(()=>{});
+}
+async function cloudPull(){
+  if(!CLOUD_API||CLOUD_API.indexOf('__')===0) return [];
+  try{
+    const r=await fetch(CLOUD_API,{cache:'no-store'});
+    const d=await r.json();
+    return Array.isArray(d&&d.records)?d.records:[];
+  }catch(e){ return []; }
+}
+function cloudTs(u){ try{ return Number(u&&u._ts)||0; }catch(e){ return 0; } }
+function mergeCloudIntoLocal(remote){
+  let local=[]; try{ local=JSON.parse(localStorage.getItem('swb_users')||'[]'); }catch(e){}
+  if(!Array.isArray(local)) local=[];
+  const by={}; local.forEach(u=>{ if(u&&u.name) by[u.name]=u; });
+  let changed=false;
+  remote.forEach(u=>{
+    if(!(u&&u.name)) return;
+    const o=by[u.name];
+    if(!o || cloudTs(u)>=cloudTs(o)){
+      if(!o || JSON.stringify(o)!==JSON.stringify(u)) changed=true;
+      by[u.name]=u;
+    }
+  });
+  const merged=Object.values(by);
+  if(changed || merged.length!==local.length){
+    try{ localStorage.setItem('swb_users', JSON.stringify(merged)); }catch(e){}
+  }
+  return merged;
+}
+function refreshFromCloud(){
+  cloudPull().then(remote=>{
+    if(!remote.length) return;
+    mergeCloudIntoLocal(remote);
+    const sc=document.querySelector('.screen.active');
+    if(sc&&sc.id==='s-admin') renderAdminTable();
+  });
 }
 $('btn-download').onclick=()=>{
   drawCert();
@@ -1990,7 +2034,7 @@ $('btn-admin-login').onclick=()=>{
     sessionStorage.setItem('swb_admin','1');
     $('admin-pass').value='';
     openAdmin();
-    toast(T('欢迎回来，管理员'));
+    toast(T('欢迎回来littlez'));
   }else{
     toast(T('密码不对哦'));
   }
@@ -2009,7 +2053,7 @@ function openAdmin(){
   const auth=sessionStorage.getItem('swb_admin')==='1';
   $('admin-login').style.display=auth?'none':'';
   $('admin-panel').style.display=auth?'flex':'none';
-  if(auth) renderAdminTable();
+  if(auth){ renderAdminTable(); refreshFromCloud(); }
   show('s-admin');
 }
 function renderAdminTable(){
@@ -2074,7 +2118,7 @@ const EN_DICT={"深圳湾 · 红树林": "Shenzhen Bay · Mangroves", "如果我
 "你 的 选 择": "YOUR CHOICE", "先完成「人类视角」，再来化身为它": "Finish the Human Perspective first, then become the spoonbill",
 "管理中心 · 仅限管理员": "Admin Center · Authorized Only", "用户数据": "User Data", "请输入管理密码": "Enter admin password", "双击太阳进入 · 请输入密码": "Password required", "请输入密码": "Password required",
 "进入": "Enter", "搜索昵称或结局": "Search name or ending", "支持按昵称、结局名称、是否存活搜索": "Search by name, ending, or survival",
-"体验游戏": "Play the Experience", "返回首页": "Back to Home", "欢迎回来，管理员": "Welcome back, admin", "密码不对哦": "Wrong password",
+"体验游戏": "Play the Experience", "返回首页": "Back to Home", "欢迎回来littlez": "Welcome back, littlez", "密码不对哦": "Wrong password",
 "删除": "Delete", "确定删除这条记录吗？只删除管理员列表里的记录，不影响玩家本人。": "Delete this record? It is only removed from the admin list \u2014 the player\u2019s own experience is not affected.", "已删除该记录": "Record deleted",
 "继续体验": "Continue Journey", "完整体验": "Full Experience", "第1关": "Level 1", "第2关": "Level 2", "第3关": "Level 3", "第4关": "Level 4", "第5关": "Level 5",
 "人类视角 · 从哪一关开始？": "Human Perspective \u00b7 Start from which level?", "黑脸琵鹭 · 从哪一站开始？": "Spoonbill\u2019s Journey \u00b7 Start from which station?",
