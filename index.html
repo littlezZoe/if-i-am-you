@@ -1120,8 +1120,7 @@ function choose(i){
   $('d-react-line').innerHTML='<span class="choice-label">你 的 选 择</span><span class="choice-name">「'+o.t+'」</span>';
   $('d-react-note').textContent='';
   $('d-react-tap').classList.add('on');
-  /* 停留片刻后自动进入后果，也可以轻触跳过 */
-  reactTimer=setTimeout(advanceChoice,2600);
+  /* 必须用户轻触才进入后果，不自动跳 */
   setTimeout(()=>{ if(S._phase==='choice') document.addEventListener('pointerdown',advanceChoice,{once:true}); },550);
 }
 /* —— 手机防「点穿」护盾 ——
@@ -1835,6 +1834,10 @@ function cloudPush(rec){
   fetch(CLOUD_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)})
     .then(r=>r.json()).then(d=>{ if(d&&d.ok) toast(T('记录已同步到云端')); }).catch(()=>{});
 }
+function cloudPutList(users){
+  if(!CLOUD_API||CLOUD_API.indexOf('__')===0) return;
+  fetch(CLOUD_API,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(users||[])}).catch(()=>{});
+}
 async function cloudPull(){
   if(!CLOUD_API||CLOUD_API.indexOf('__')===0) return [];
   try{
@@ -2100,6 +2103,7 @@ function renderAdminTable(){
       if(Array.isArray(list)){
         list.splice(+b.dataset.del,1);
         localStorage.setItem('swb_users',JSON.stringify(list));
+        cloudPutList(list);
       }
     }catch(err){}
     toast(T('已删除该记录'));
