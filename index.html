@@ -23,6 +23,15 @@
     line-height:1.9;
     overflow-x:hidden;
   }
+  /* 英文模式：改用西文衬线字体（Palatino 系），并收紧中文排版的大字距 */
+  body.en{
+    font-family:"Palatino","Palatino Linotype","Book Antiqua","Georgia","Times New Roman",serif;
+    line-height:1.75;
+  }
+  body.en .btn{letter-spacing:.08em;text-indent:.08em}
+  body.en .kicker,body.en #d-react .choice-label,body.en h2,body.en .hud-box{letter-spacing:.12em;text-indent:.12em}
+  body.en .opt{letter-spacing:.03em;text-indent:.03em}
+  body.en .choice-name{letter-spacing:.03em}
   #stage{min-height:100vh;display:flex;justify-content:center}
   .screen{
     display:none;width:100%;max-width:720px;
@@ -209,6 +218,7 @@
   .lvl-tip{width:100%;font-size:13px;color:var(--ink-soft);letter-spacing:.15em;text-align:center}
   .lvl-chip{font-size:13px;padding:7px 16px;border:1px solid var(--line);background:#fffdf8;border-radius:999px;cursor:pointer;letter-spacing:.05em;font-family:inherit;color:var(--ink)}
   .lvl-chip:hover{border-color:var(--ink)}
+  .lvl-chip.on{background:var(--ink);border-color:var(--ink);color:#fffdf8}
 </style>
 </head>
 <body data-page-node-id="x3VWut5oxqJOcEZ2CdxpF4">
@@ -235,8 +245,8 @@
       <button class="btn" id="btn-bird" data-page-node-id="HSBkkrqzzDjCksPPskkTmd">黑脸琵鹭</button>
       <button class="btn" id="btn-full">完整体验</button>
       <button class="btn" id="btn-view-cert" data-page-node-id="l46tbYvytCLKO3RAxfkUpX">查看证书</button>
+      <button class="btn" id="btn-reset">重置记录</button>
     </div>
-    <div class="lvl-row" id="lvl-pick" style="display:none"></div>
   </section>
 
   <!-- 开场 -->
@@ -255,6 +265,7 @@
 
   <!-- 第一部分引导 -->
   <section class="screen" id="s-brief1" data-page-node-id="Brm3Toh2N22QGAdcdQogxG">
+    <div class="lvl-row" id="pick-human" style="display:none"></div>
     <p class="kicker" data-page-node-id="dAcE7JQKx1xvCvhKPjloD6">第一部分</p>
     <h2 data-page-node-id="DYF9anZGCbDVZOFwlr0lIU">人类视角</h2>
     <div class="scene-art" id="brief1-art" data-page-node-id="EuEVn2XeEGAlihQtWHdmty"></div>
@@ -286,6 +297,7 @@
 
   <!-- 第二部分引导 -->
   <section class="screen" id="s-brief2" data-page-node-id="ynrFT1TyVg1RSI5eQ8ohRi">
+    <div class="lvl-row" id="pick-bird" style="display:none"></div>
     <p class="kicker" data-page-node-id="CdlGbBwg6sRviHRCtlSqZ3">第二部分</p>
     <h2 data-page-node-id="PdvA5wZZlroGQcqKgD7EcJ">黑脸琵鹭视角</h2>
     <div class="scene-art" id="brief2-art" data-page-node-id="Wgoz1knLWwQ7z8d3GEBsXT"></div>
@@ -1702,7 +1714,9 @@ function drawCert(){
   ctx.lineWidth=1.5; ctx.strokeRect(66,66,W-132,H-132);
   ctx.strokeStyle=teal; ctx.lineWidth=3;
   ctx.beginPath(); ctx.moveTo(W/2-140,120); ctx.lineTo(W/2+140,120); ctx.stroke();
-  const serif='"Songti SC","STSong","Noto Serif SC","SimSun",serif';
+  const serif = LANGV==='en'
+    ? '"Palatino","Palatino Linotype","Book Antiqua",Georgia,"Times New Roman",serif'
+    : '"Songti SC","STSong","Noto Serif SC","SimSun",serif';
   ctx.textAlign='center';
   ctx.fillStyle=ink;
   ctx.font='600 '+(LANGV==='en'?42:52)+'px '+serif;
@@ -1805,8 +1819,44 @@ $('btn-start').onclick=()=>{
   show('s-brief1');
 };
 $('name-input').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btn-start').click(); });
-$('btn-brief1').onclick=()=>startRound('r1');
-$('btn-brief2').onclick=winterStart;
+$('btn-brief1').onclick=()=>{
+  /* 从首页进入：按页顶选择的「第一次/第二次 + 关卡」开始 */
+  if(_fromHomeHuman){
+    _fromHomeHuman=false;
+    const cert=getCert(); if(!cert){ goHome(); return; }
+    const prev=getProg();
+    S.name=cert.name; $('brief1-name').textContent=cert.name;
+    S.r1=[null,null,null,null,null]; S.r2=[null,null,null,null,null];
+    if(_hPick.round==='r2'){
+      if(!r1Done(cert)){ toast(T('先完成「第一次」，再进入第二次')); renderHumanPick(); return; }
+      S.r1=cert.r1.slice();
+      const base=(prev && Array.isArray(prev.r2)) ? prev.r2 : cert.r2;
+      for(let i=0;i<_hPick.q;i++) if(base && base[i]!=null) S.r2[i]=base[i];
+      S.round='r2'; S.q=_hPick.q;
+    }else{
+      const base=(prev && Array.isArray(prev.r1)) ? prev.r1 : cert.r1;
+      for(let i=0;i<_hPick.q;i++) if(base && base[i]!=null) S.r1[i]=base[i];
+      S.round='r1'; S.q=_hPick.q;
+    }
+    resetProgress(); clearProg();
+    show('s-decision'); renderDecision();
+    return;
+  }
+  startRound('r1');
+};
+$('btn-brief2').onclick=()=>{
+  /* 从首页进入：按页顶选择的站点开始 */
+  if(_fromHomeBird){
+    _fromHomeBird=false;
+    const cert=getCert(); if(!cert){ goHome(); return; }
+    S.name=cert.name;
+    S.r1=cert.r1.slice(); S.r2=[null,null,null,null,null];
+    resetProgress(); clearProg();
+    S._birdFrom=_bPick; winterStart();
+    return;
+  }
+  winterStart();
+};
 $('btn-brief3').onclick=()=>startRound('r2');
 $('btn-to-cert').onclick=()=>{
   drawCert();
@@ -1913,7 +1963,6 @@ function resetProgress(){
   $('hud').classList.remove('on');
 }
 function goHome(){
-  hidePicker();
   const cert=getCert();
   if(cert){
     $('btn-continue').style.display = getProg() ? '' : 'none';
@@ -1927,50 +1976,38 @@ function goHome(){
     show('s-intro');
   }
 }
-/* —— 首页视角入口：人类/琵鹭可从任意一关开始 —— */
+/* —— 首页视角入口：先进入引导文字页，再在页面顶部选择从哪一关开始 —— */
 const BIRD_LEVELS=['出发南下','夜栖地','觅食','渔网与地笼','寒潮之夜'];
-var _pickMode=null;
-function hidePicker(){ _pickMode=null; $('lvl-pick').style.display='none'; }
-function togglePicker(mode){
-  if(_pickMode===mode){ hidePicker(); return; }
-  _pickMode=mode;
-  const human = mode==='human';
-  const items = human
-    ? DECISIONS.map((d,i)=>({q:i,label:T('第'+(i+1)+'关')+' · '+T(d.title)}))
-    : BIRD_LEVELS.map((t,i)=>({q:i,label:T('第'+(i+1)+'关')+' · '+T(t)}));
-  const el=$('lvl-pick');
-  el.innerHTML='<div class="lvl-tip">'+T(human?'人类视角 · 从哪一关开始？':'黑脸琵鹭 · 从哪一站开始？')+'</div>';
-  items.forEach(it=>{
-    const b=document.createElement('button');
-    b.className='lvl-chip'; b.textContent=it.label;
-    b.onclick=()=>{ hidePicker(); (human?startHumanAt:startBirdAt)(it.q); };
-    el.appendChild(b);
+let _hPick={round:'r1',q:0}, _bPick=0, _fromHomeHuman=false, _fromHomeBird=false;
+const r1Done = cert => Array.isArray(cert&&cert.r1)&&cert.r1.length===5&&cert.r1.every(v=>v!==null);
+function lvlChip(label,on,fn){
+  const b=document.createElement('button');
+  b.className='lvl-chip'+(on?' on':''); b.textContent=label; b.onclick=fn;
+  return b;
+}
+/* 人类视角：分「第一次 / 第二次」，各 5 关 */
+function renderHumanPick(){
+  const el=$('pick-human'); el.style.display='flex';
+  el.innerHTML='<div class="lvl-tip">'+T('从哪一部分的哪一关开始？')+'</div>';
+  el.appendChild(lvlChip(T('第一次'), _hPick.round==='r1', ()=>{ _hPick={round:'r1',q:0}; renderHumanPick(); }));
+  el.appendChild(lvlChip(T('第二次'), _hPick.round==='r2', ()=>{ _hPick={round:'r2',q:0}; renderHumanPick(); }));
+  DECISIONS.forEach((d,i)=>{
+    el.appendChild(lvlChip(T('第'+(i+1)+'关')+' · '+T(d.title), _hPick.q===i, ()=>{ _hPick.q=i; renderHumanPick(); }));
   });
-  el.style.display='flex';
 }
-/* 人类视角：从第 q 关开始（第 q 关之前的答案沿用上一次的） */
-function startHumanAt(q){
-  const cert=getCert(); if(!cert){ goHome(); return; }
-  const prev=getProg();
-  S.name=cert.name; $('brief1-name').textContent=cert.name;
-  S.r1=[null,null,null,null,null]; S.r2=[null,null,null,null,null];
-  const base=(prev && Array.isArray(prev.r1)) ? prev.r1 : cert.r1;
-  for(let i=0;i<q;i++) if(base && base[i]!=null) S.r1[i]=base[i];
-  resetProgress(); clearProg();
-  S.round='r1'; S.q=q;
-  show('s-decision'); renderDecision();
+function openHumanBrief(){ _fromHomeHuman=true; _hPick={round:'r1',q:0}; renderHumanPick(); show('s-brief1'); }
+/* 黑脸琵鹭视角：5 站任选（需先完成第一次人类视角） */
+function renderBirdPick(){
+  const el=$('pick-bird'); el.style.display='flex';
+  el.innerHTML='<div class="lvl-tip">'+T('黑脸琵鹭 · 从哪一站开始？')+'</div>';
+  BIRD_LEVELS.forEach((t,i)=>{
+    el.appendChild(lvlChip(T('第'+(i+1)+'站')+' · '+T(t), _bPick===i, ()=>{ _bPick=i; renderBirdPick(); }));
+  });
 }
-/* 黑脸琵鹭视角：从第 q 站开始，依赖第一次的人类选择 */
-function startBirdAt(q){
-  const cert=getCert(); if(!cert){ goHome(); return; }
-  if(!(Array.isArray(cert.r1)&&cert.r1.length===5&&cert.r1.every(v=>v!==null))){
-    toast(T('先完成「人类视角」，再来化身为它')); return;
-  }
-  S.name=cert.name;
-  S.r1=cert.r1.slice(); S.r2=[null,null,null,null,null];
-  resetProgress(); clearProg();
-  S._birdFrom=q; S.round='winter'; S.q=q;
-  winterStart();
+function openBirdBrief(){
+  const cert=getCert();
+  if(!r1Done(cert)){ toast(T('先完成「人类视角」，再来化身为它')); return; }
+  _fromHomeBird=true; _bPick=0; renderBirdPick(); show('s-brief2');
 }
 /* 完整体验：从第一关到证书，完整来一遍 */
 $('btn-full').onclick=()=>{
@@ -1991,16 +2028,24 @@ $('btn-continue').onclick=()=>{
   else if(p.round==='winter'){ S._birdFrom=Math.min(Math.max(p.q,0),5); S.round='winter'; S.q=S._birdFrom; winterStart(); }
   else{ S.round='r1'; S.q=Math.min(Math.max(p.q,0),4); show('s-decision'); renderDecision(); }
 };
-/* 人类视角按钮 → 关卡选择 */
-$('btn-human').onclick=()=>togglePicker('human');
-/* 黑脸琵鹭按钮 → 关卡选择 */
-$('btn-bird').onclick=()=>togglePicker('bird');
+/* 人类视角按钮 → 先进引导页，页顶选关卡 */
+$('btn-human').onclick=openHumanBrief;
+/* 黑脸琵鹭按钮 → 先进引导页，页顶选站点 */
+$('btn-bird').onclick=openBirdBrief;
 $('btn-view-cert').onclick=()=>{
   const cert=getCert();
   if(!cert){ goHome(); return; }
   S.name=cert.name; S._ending=cert.ending; S.survived=cert.survived;
   drawCert();
   show('s-cert');
+};
+/* 重置记录：清除本机证书与进度存档（管理面板的记录列表不受影响） */
+$('btn-reset').onclick=()=>{
+  if(!confirm(T('确定重置吗？\n本机上的证书与进度存档将被清除，下次进入需重新输入姓名。'))) return;
+  try{ localStorage.removeItem('swb_cert'); localStorage.removeItem('swb_prog'); }catch(e){}
+  S.name=''; const ni=$('name-input'); if(ni) ni.value='';
+  toast(T('记录已重置'));
+  goHome();
 };
 
 /* =========================================================
@@ -2128,7 +2173,15 @@ const EN_DICT={"深圳湾 · 红树林": "Shenzhen Bay · Mangroves", "如果我
 "人类视角 · 从哪一关开始？": "Human Perspective \u00b7 Start from which level?", "黑脸琵鹭 · 从哪一站开始？": "Spoonbill\u2019s Journey \u00b7 Start from which station?",
 "抵达深圳湾": "Arrival at Shenzhen Bay", "夜栖地": "Night Roost", "觅食": "Foraging Grounds", "渔网与地笼": "Nets & Traps", "寒潮之夜": "The Cold Snap",
 "没有匹配的结果": "No matching results", "还没有用户数据": "No user data yet", "反思选择": "Reflected Choices", "结局": "Ending",
-"琵鹭成功越冬": "The spoonbill survived the winter", "琵鹭未能越冬": "The spoonbill did not survive the winter", "如果我是你 · 同理心旅程": "If I Were You · A Journey of Empathy", "欢迎来到深圳湾红树林": "Welcome to the Mangroves of Shenzhen Bay", "这里是全球 4.6% 黑脸琵鹭的越冬家园": "Winter home to 4.6% of the world’s Black-faced Spoonbills", "每年有近 10 万只候鸟在此停歇": "Nearly 100,000 migratory birds rest here every year", "在这个互动故事中，你将体验两种截然不同的视角：": "In this interactive story, you will live two very different perspectives:", "普通人的日常选择，与一只琵鹭的命运": "the everyday choices of an ordinary person, and the fate of a spoonbill", "请输入你的姓名": "Enter your name", "你的姓名将用于完成证书，我们会妥善保管你的个人信息": "Your name will appear on your certificate. We will keep your information safe.", "开始旅程": "Begin the Journey", "第一部分": "Part One", "人类视角": "Human Perspective", "你好，": "Hello, ", "现在，让我们开始这段旅程。": "Now, let us begin this journey.", "你只是一位普通的深圳市民。": "You are an ordinary resident of Shenzhen.", "接下来是 5 个平常日子里的选择——": "Ahead are 5 choices from ordinary days —", "它们看起来都很小，": "each looks small,", "但每一件，都可能悄悄改变一只黑脸琵鹭的一生。": "yet each may quietly change the life of a Black-faced Spoonbill.", "没有标准答案，跟随你的直觉就好。": "There are no right answers — just follow your instinct.", "进入今天的生活": "Step Into the Day", "第一部分 · 人类视角": "Part One · Human Perspective", "第三部分 · 人类视角 · 反思": "Part Three · Human Perspective · Reflected", "决策 1 / 5": "Decision 1 / 5", "第一次：你选了这一项": "Round 1: you chose this", "轻触屏幕任意位置 · 继续": "Tap anywhere to continue", "决策已修改": "Changed", "保持原决策": "Kept the same", "第二部分": "Part Two", "黑脸琵鹭视角": "A Spoonbill’s Perspective", "你的 5 个选择已完成。": "Your 5 choices are recorded.", "现在，让我们看看这些平常的小事，": "Now let us see what these ordinary little things", "对另一只生命的整个冬天意味着什么……": "mean to another life over an entire winter…", "化身琵鹭": "Become the Spoonbill", "继续": "Continue", "第三部分": "Part Three", "人类视角 · 反思": "Human Perspective · Reflected", "现在，让我们回到人类视角。": "Now, back to the human perspective.", "你刚刚亲身体验了自己的选择，": "You have just experienced first-hand", "对一只琵鹭的影响。": "what your choices meant to a spoonbill.", "如果重新来过，": "If you could choose again,", "你会做出不同的决定吗？": "would you decide differently?", "重新选择": "Choose Again", "第四部分 · 结局": "Part Four · Ending", "COMING SOON · 深圳红树林生物系列 · 敬请期待": "COMING SOON · Creatures of the Shenzhen Mangroves · Stay Tuned", "领取证书": "Receive Your Certificate", "第五部分": "Part Five", "深圳湾红树林生态学习证书": "Shenzhen Bay Mangrove Ecology Certificate", "SHENZHEN BAY MANGROVE ECOLOGY CERTIFICATE": "IF I WERE YOU — MANGROVES × BLACK-FACED SPOONBILL", "兹 证 明": "This is to certify that", "已完成《如果我是你——红树林 × 黑脸琵鹭》互动学习": "has completed “If I Were You — Mangroves × Black-faced Spoonbill”", "理解了普通人的选择对野生动物的影响": "understood how the everyday choices of ordinary people shape the fate of wildlife", "学会了从其他生命的视角思考问题": "learned to see the world from the point of view of other lives", "颁发日期：": "Issued: ", "由深圳明湾学校学生创作，感谢支持": "Created by students of Shenzhen Mingwan School · Thank you for your support", "欢迎回来，": "Welcome back, ", "你已获得学习证书，想要重新体验吗？": "You have earned your certificate. Care to experience it again?", "请先输入你的姓名": "Please enter your name first", "证书已下载": "Certificate downloaded", "分享文案已复制": "Share text copied", "平静": "Calm", "警觉": "Alert", "危险": "Danger", "安全度大幅下降": "Safety drops sharply", "安全度下降": "Safety drops", "安全度上升": "Safety rises", "安全度": "Safety", "体力持续流失": "Stamina keeps draining", "体力 +": "Stamina +", "体力 -": "Stamina -", "体力": "Stamina", "｜": "|", "（": " (", "）": ")", "周末的鱼塘": "The Old Fish Pond", "你小区旁边那片老鱼塘地块要改造了，社区议事会正在征求居民意见。": "The old fish-pond plot by your neighbourhood is being redeveloped. The community council is gathering residents’ opinions.", "建成商业综合体": "Build a commercial complex", "更多店铺、更热闹，周末有地方逛": "More shops, more buzz — somewhere to go on weekends", "建成滨水商业街，留一小片水塘": "Build a waterfront mall, keep a small pond", "看起来也有水有绿化，但人流不会少": "Looks green and watery, but the crowds will come", "保留成生态鱼塘公园": "Keep it as an ecological fish-pond park", "水面和滩涂都留下，限制人流": "Keep the water and the mudflat, limit visitors", "塔吊的灯亮了一整夜。": "The crane lights blazed all night.", "它连夜飞走，去找新的落脚点。": "It flew away in the dark, looking for a new roost.", "水塘太小，人声离得太近。": "The pond is too small, the voices too close.", "它盘旋了三圈，没有落下去。": "It circled three times, and did not land.", "夜里，它有了一个安静的落脚点。": "That night, it had a quiet place to rest.", "那次表决之后，它的夜栖地出了问题。": "After that vote, its night roost went wrong.", "周末去湾边": "A Day at the Bay", "难得的好天气，你去深圳湾看鸟。滩涂上正落着一群黑脸琵鹭。": "A rare fine day. You go birdwatching at Shenzhen Bay, where a group of Black-faced Spoonbills rests on the mudflat.", "翻过围栏走近拍照": "Climb the fence for a closer photo", "能拍到更清楚的照片": "You can get a clearer shot", "蹲在滩涂边投喂面包": "Squat by the flat and feed them bread", "你觉得这样是在帮它": "You feel like you are helping", "在观鸟屋安静观察": "Watch quietly from the bird hide", "隔开一段距离，用镜头拉远": "Keep your distance; let the lens zoom", "太近了——扑棱！": "Too close — flap, flap!", "它被惊起，飞走了。": "Startled, it takes off and flies away.", "面包屑落在滩涂上。": "Breadcrumbs land on the mudflat.", "它犹豫着凑近——那不是它的食物。": "It hesitantly comes near — that is not its food.", "隔着围栏，它低头觅食，没有被打扰。": "Behind the fence it forages, undisturbed.", "有人靠近的每一次，它都得丢下食物逃开。": "Every time someone came close, it had to drop its food and flee.", "滩涂上的渔网": "The Net on the Mudflat", "傍晚散步，你在滩涂边看到一张被丢弃的废渔网，半浸在水里。": "On an evening walk you see an abandoned fishing net by the mudflat, half-soaked in the water.", "与我无关，走开": "Not my business — walk on", "反正会有专人处理": "Someone will deal with it sooner or later", "拍张照发到群里，问问是谁的": "Photograph it and ask in the group chat", "发完消息，继续散步": "Send the message, keep walking", "拍照上报回收志愿者": "Photograph and report it to the cleanup volunteers", "顺手的事，一分钟就好": "A one-minute favour", "水很平静。": "The water looks calm.", "水下的那张网，它看不见。": "The net below — it cannot see it.", "群里没人回复。": "No one in the group replies.", "那张网还在水里，等着。": "The net is still there, waiting.", "几天后，有人把那张网捞走了。": "Days later, someone pulled that net out.", "水下那团看不见的网，差点让它再也飞不起来。": "That invisible net nearly stopped it from flying again.", "晚饭后的半锅油汤": "Half a Pot of Greasy Soup", "晚饭后收拾桌子，锅里剩了半锅油汤和菜渣。": "Clearing the table after dinner, you find half a pot of greasy soup and scraps.", "楼下路边就有一个雨水篦子。": "Right by the road downstairs is a storm drain.", "连汤带油倒进雨水篦子": "Pour it all into the storm drain", "离家最近，几步路的事": "The closest option — just a few steps", "倒进马桶冲走": "Flush it down the toilet", "反正最后都是进下水道": "It all ends up in the sewer anyway", "汤水滤渣进水槽，剩菜进厨余": "Strain it into the sink; scraps into food waste", "厨房污水会先送去处理厂": "Kitchen water goes to the treatment plant first", "顺着雨水管，油汤直接进了海湾。": "Down the rain pipe, the greasy soup went straight into the bay.", "它扫了一整天，喙里全是泥。": "It swept all day — its bill full of mud.", "马桶通向污水管。": "The toilet leads to the sewer.", "但突然多出来的油，处理厂也吃不消。": "But a sudden surge of oil is more than the plant can handle.", "退潮后，滩涂里的鱼多得很。": "After the tide went out, the flat was full of fish.", "雨水篦子直通海湾，那片滩涂的水变浑了。": "The storm drain runs straight to the bay — that flat turned murky.", "凌晨的邀请": "A Before-Dawn Invitation", "志愿者群里招募人手：下周清晨的黑脸琵鹭全球同步调查，要早起。": "The volunteer group is recruiting for next week’s dawn Black-faced Spoonbill global census. You must get up early.", "起不来，把闹钟按掉了": "Can’t get up — silence the alarm", "少我一个不影响什么": "One person less won’t matter", "报了名，但睡过了头": "Signed up, but overslept", "心里想去，身体很诚实": "Willing heart, sleepy body", "报名了，迟到了一小时": "Joined, but an hour late", "赶了个尾巴，帮忙记了些数据": "Caught the tail end; helped record some data", "早早到场，全程帮忙记录": "Arrive early, record the whole count", "观鸟屋需要更多双眼睛": "The hide needs more pairs of eyes", "那个清晨，观测记录少了一页。": "That morning, a page was missing from the survey records.", "没有人数它。": "No one counted it.", "观测点等了她二十分钟。": "The survey team waited twenty minutes.", "少一双眼睛，就少一片滩涂被看见。": "One pair of eyes less — one flat less seen.", "那个清晨，有一双眼睛": "That morning, one pair of eyes", "记下了一部分数字。": "recorded part of the numbers.", "记下了关于它的每一个数字。": "recorded every number about it.", "有人的地方，才有人为它说话。": "Only where people care does someone speak for it.", "2024 年 10 月 15 日，清晨。": "October 15, 2024. Dawn.", "经过数千公里的飞行，": "After thousands of kilometres of flight,", "你——一只黑脸琵鹭，终于抵达深圳湾。": "you — a Black-faced Spoonbill — have finally reached Shenzhen Bay.", "你要在这里度过整个冬天，": "You will spend the whole winter here,", "攒够体力，明年春天才能北归繁殖。": "gaining enough strength to fly north and breed next spring.", "你的生存，取决于这里的环境，": "Your survival depends on this place,", "以及……这座城市里无数普通人的选择。": "and on… the countless small choices of ordinary people in this city.", "你发现了一片安静的鱼塘——": "You find a quiet fish pond —", "水浅，鱼多，几乎没有干扰。": "shallow water, plenty of fish, almost no disturbance.", "这里将成为你整个冬天的夜栖地。": "This will be your night roost for the whole winter.", "你常去的那片鱼塘，消失了。": "The fish pond you always used is gone.", "围栏立了起来，机器日夜轰鸣。": "Fences up, machines roaring day and night.", "你必须连夜寻找新的夜栖地。": "You must search through the night for a new roost.", "你常去的那片鱼塘，被改成了热闹的商业街。": "The pond you always used has become a busy shopping street.", "剩下的水面又小又吵，落不下去。": "The water left is small and noisy — no way to land.", "你得重新找地方。": "You must find somewhere else.", "天快黑了，工地还没有停。": "Dusk falls; the worksite has not stopped.", "今晚，睡在哪里？": "Where will you sleep tonight?", "飞去远处安静的滩涂": "Fly to a distant, quiet flat", "要多飞一段夜路，但那里没有人": "A long flight in the dark — but no people there", "落在旁边的高压线塔上": "Land on the pylon nearby", "近，省力，但铁塔冷得扎脚": "Close and easy, but the cold steel bites your feet", "挤进附近的芦苇丛": "Squeeze into the reeds nearby", "离工地最近，整夜都是轰鸣": "Closest to the worksite — roaring all night", "你摸黑飞了很远，终于落在一片安静的水面。": "You fly far in the dark and finally settle on quiet water.", "翅膀很酸，但至少，没有人声。": "Your wings ache — but at least, no voices.", "你在铁塔上缩了一夜。": "You huddle on the pylon all night.", "风吹得厉害，天亮时腿脚都僵了。": "The wind is fierce; by dawn your legs are stiff.", "芦苇丛整夜都在震动。": "The reeds tremble all night.", "你一次次惊醒，天亮时疲惫不堪。": "You startle awake again and again, exhausted by dawn.", "潮水退了，到了吃饭的时候。": "The tide is out; time to eat.", "今天，去哪里觅食？": "Where will you forage today?", "开阔的滩涂中央": "The open middle of the flat", "鱼最多，但四周空旷，无处可躲": "Most fish — but open all around, nowhere to hide", "红树林边缘": "The edge of the mangroves", "安静安全，只是鱼少一些": "Quiet and safe — just fewer fish", "排水口附近": "Near the outfall", "常有碎屑漂来，但气味有点不对": "Scraps often drift here — but the smell is off", "你落在滩涂中央，把长喙扫进水里。": "You land mid-flat and sweep your bill through the water.", "希望这里没有打扰。": "Let there be no disturbance here.", "滩涂中央的水有一股怪味。": "The water here smells strange.", "你硬着头皮开始扫喙。": "You start sweeping anyway.", "红树替你挡住了风和人影。": "The mangroves block the wind and the shadows.", "你贴着树影觅食——安心，但收获一般。": "You forage in the tree-shade — at ease, but the pickings are thin.", "排水口的水面上浮着一层油花。": "A film of oil floats on the outfall water.", "你扫了半天，只捞起一些碎屑。": "You sweep and sweep — only scraps.", "水流带来了不少碎屑，小鱼在附近打转。": "The current brings scraps; small fish circle nearby.", "但这里没有遮掩，你得多留神。": "But there is no cover here — stay alert.", "开始觅食": "Foraging begins", "潮水退去，滩涂上到处是小鱼小虾。": "The tide is out; the flat teems with small fish and shrimp.", "把勺状的长喙扫进水里，几乎不会落空。": "Sweep your spoon bill through the water — you will hardly miss.", "你把长喙扫进水里。": "You sweep your bill through the water.", "有鱼，但不多——要花些工夫。": "Some fish, but not many — it takes effort.", "你把长喙扫进水里——水是浑的，气味不对。": "You sweep your bill — the water is murky; the smell is wrong.", "小鱼小虾少得可怜。": "Pitifully few fish and shrimp.", "收获不错，这个冬天可以吃得很好。": "A good haul — you will eat well this winter.", "不算丰盛，但省着点吃，也够撑。": "Not rich, but enough if you economize.", "这样的效率，远远填不饱肚子。": "At this rate, your belly will stay empty.", "低头觅食": "Forage", "找到吃的！体力 +": "Found food! Stamina +", "什么也没找到……": "Found nothing…", "共获得体力 +": "Stamina gained +", "几个游客翻过围栏，带着狗朝你走来——": "Tourists climb over the fence, a dog at their side, walking toward you —", "快飞离！": "Fly, now!", "振翅飞逃": "Flap & Flee", "你在最后一刻腾空而起，心跳如鼓。": "You burst into the air at the last second, heart pounding.", "受惊之后，很久都无法安心觅食。": "After the fright, you cannot forage in peace for a long while.", "你飞得慢了半拍，狗叫声几乎贴着翅膀掠过。": "You were half a beat slow; the barking grazed your wings.", "你落到了更远的滩涂上，浑身发抖。": "You land on a far flat, trembling all over.", "这个冬天，你已经被迫飞逃了无数次……": "This winter, you have been forced to flee countless times…", "这片水域不久前有人清理过。": "These waters were cleaned not long ago.", "没有看不见的网，没有藏起来的地笼。": "No hidden nets, no hidden traps.", "你几乎忘了危险是什么感觉。": "You have almost forgotten what danger feels like.", "你的脚掠过水底，忽然碰到一团滑腻的东西。": "Your foot grazes the bottom and touches something slick.", "你本能地一蹬——还好，只是缠住的水草。": "You kick instinctively — luckily, only tangled weed.", "但这片水域，让你不敢再大意。": "But you will never be careless in these waters again.", "你的脚被水下的什么东西缠住了——": "Something underwater has tangled your foot —", "是那张被丢弃的渔网！": "the abandoned fishing net!", "越挣越紧。你必须拼命挣扎。": "The more you struggle, the tighter it gets. You must fight with everything you have.", "挣扎！": "Struggle!", "你用尽全身力气扭动身体（": "You twist with all your strength (", "你终于挣脱了。": "You finally tear free.", "脚上留下深深的勒痕，羽毛凌乱不堪。": "Deep welts mark your leg; your feathers are a mess.", "从今往后，你会害怕每一片安静的水域。": "From now on, every quiet water will frighten you.", "……": "…", "一月，寒潮南下。": "January. A cold wave sweeps south.", "气温骤降，滩涂结了薄冰。": "The temperature plunges; thin ice forms on the flat.", "这个夜晚，怎么熬过去？": "How will you survive this night?", "缩进避风的泥坑，一动不动": "Huddle in a sheltered mud pit, motionless", "省下体力，但要饿一整夜": "Save strength — but go hungry all night", "冒着寒风继续觅食": "Keep foraging in the icy wind", "赌一把——也许能找到吃的": "Gamble — maybe you will find food", "和同伴挤在一起取暖": "Huddle together with the flock", "大家靠在一起，风就小了": "Together, the wind feels smaller", "你把喙埋进背羽，缩成一团。": "You tuck your bill into your back feathers and curl up.", "寒风刮了一整夜，你终于撑到了天亮。": "The icy wind howls all night; you make it to dawn.", "风很大，但退潮的泥坑里困住了不少小鱼。": "The wind is fierce, but stranded fish thrash in the tide pools.", "这顿冒险的饭，吃得值。": "This risky meal was worth it.", "风太大了，你几次下喙都被吹歪。": "The wind is too strong; your bill is blown aside again and again.", "不仅没吃到什么，还耗掉了体力。": "You catch little and lose strength.", "十几只琵鹭挤在背风的泥滩上。": "A dozen spoonbills huddle on the sheltered mud.", "彼此的体温，撑过了最冷的时刻。": "Each other’s warmth carries you through the coldest hour.", "这只黑脸琵鹭的旅程，在这里结束了。": "The journey of this Black-faced Spoonbill ends here.", "它没能等到春天，": "It never saw the spring,", "没能飞回北方的繁殖地，": "never flew back to its northern breeding grounds,", "没能延续自己的生命。": "never passed on its life.", "而导致这一切的，": "And what caused all this", "是几个月里，一些看似普通的小事……": "were months of seemingly ordinary little things…", "这些，都是你在人类视角中做出的选择。": "These were the choices you made in the human perspective.", "回到人类视角": "Back to the Human Perspective", "2025 年 3 月，春天。": "March 2025. Spring.", "你成功了。": "You made it.", "体力充沛，羽毛丰满。": "Strong, full-feathered.", "你和其他黑脸琵鹭一起，启程北归。": "Together with the other spoonbills, you set off north.", "8000 公里的旅程，你完成了一半。": "Half of the 8,000-kilometre journey is done.", "而这一切，要感谢深圳湾为你提供的——": "And all of this was made possible by what Shenzhen Bay gave you —", "安全的栖息地、充足的食物、较少的干扰。": "safe roosts, plenty of food, few disturbances.", "这些，都源于几个月里，": "All of it came from the kind choices", "许多普通人做出的善意选择。": "made by many ordinary people over these months.", "你活下来了——勉强。": "You survived — barely.", "这个冬天消耗了你太多，": "This winter took too much from you;", "北归的路上，每一步都更加艰难。": "every step of the journey north will be harder.", "不是所有的同伴都能撑到这里。": "Not all of your companions made it this far.", "你回头望了一眼深圳湾，": "You look back at Shenzhen Bay,", "振翅，向北飞去。": "spread your wings, and fly north.", "（在这段体验中，那只琵鹭": "(In this story, the spoonbill ", "成功越冬，北归繁殖": "made it through the winter and flew north", "没能熬过这个冬天": "did not survive the winter", "结局 A · 初心即善": "Ending A · Kind from the Start", "结局 B · 觉醒者": "Ending B · The Awakened", "结局 C · 犹豫者": "Ending C · The Hesitant", "结局 D · 未觉醒者": "Ending D · The Unmoved", "[NAME]，你做到了。": "[NAME], you did it.", "从一开始，你就选择了": "From the very beginning, you chose", "为黑脸琵鹭留出生存空间。": "to leave room for the Black-faced Spoonbill.", "即使在体验它们的痛苦之前，": "Even before experiencing their suffering,", "你就已经理解：": "you already understood:", "每一个微小的选择，都关乎其他生命的存续。": "every small choice bears on another life’s survival.", "这种同理心，非常珍贵。": "That empathy is precious.", "因为在现实中，": "In reality,", "并非所有人都有机会": "not everyone has the chance", "先变成一只琵鹭，再做决定。": "to become a spoonbill before deciding.", "你的选择，代表了一种可能：": "Your choices represent a possibility:", "普通人的日常，与荒野温柔共存。": "the everyday life of ordinary people, gently coexisting with the wild.", "展现了卓越的生态同理心": "showed outstanding ecological empathy", "[NAME]，你改变了。": "[NAME], you changed.", "第一次，你按照「平常的习惯」做选择，": "The first time, you chose by “habit”,", "那些选择看起来方便、省事、理所当然。": "choices that looked easy, convenient, obvious.", "但当你变成一只黑脸琵鹭，": "But when you became a Black-faced Spoonbill", "亲身体验那些选择带来的后果时，": "and felt their consequences first-hand,", "你明白了：": "you understood:", "每一件「无关紧要」的小事，": "every “trivial” little thing", "都可能是另一个生命的生死关头。": "may be a matter of life and death for another being.", "第二次，你做出了不同的选择。": "The second time, you chose differently.", "这就是同理心的力量。": "That is the power of empathy.", "现实中，我们无法真的变成琵鹭，": "In real life we cannot truly become spoonbills,", "但我们可以学会想象：": "but we can learn to imagine:", "「如果我是你，我需要什么？」": "“If I were you, what would I need?”", "你已经学会了这一点。": "You have learned that.", "完成了重要的认知转变": "completed a profound shift in understanding", "[NAME]，你开始改变了。": "[NAME], you began to change.", "第二次面对选择时，": "The second time,", "你改变了其中的 [X] 个决定。": "you changed [X] of your decisions.", "这意味着，你开始意识到": "It means you are beginning to see", "日常的小事，会汇聚成其他生命的命运。": "how small daily things gather into the fate of other lives.", "但改变从来不是容易的事。": "But change is never easy.", "它常常需要我们在": "It often asks us to weigh", "方便与责任、习惯与良知之间": "convenience against responsibility, habit against conscience.", "做出艰难的取舍。": "to make hard trade-offs.", "你已经迈出了第一步，": "You have taken the first step;", "接下来，还需要更多的勇气。": "what comes next takes more courage.", "记住琵鹭的视角，": "Remember the spoonbill’s view,", "记住那些你曾经历的困境。": "remember the hardships you lived through.", "开始了保护意识的觉醒": "began the awakening of conservation awareness", "[NAME]，这个结果让人担忧。": "[NAME], this result is worrying.", "即使亲身体验了黑脸琵鹭的困境，": "Even after living the spoonbill’s plight first-hand,", "你依然选择了同样的做法。": "you still chose the same way.", "或许你认为：": "Perhaps you believe", "便利更重要，": "convenience matters more,", "个人的小事无关紧要。": "that one person’s small acts are insignificant.", "但请记住：": "But remember:", "2025 年，全球只剩 7,081 只黑脸琵鹭。": "In 2025, only 7,081 Black-faced Spoonbills remain on Earth.", "每一只的生存，都依赖普通人的善意。": "Each one’s survival depends on the kindness of ordinary people.", "当最后一只琵鹭消失时，": "When the last spoonbill disappears,", "失去的不只是一个物种，": "we lose more than a species —", "还有我们与自然共存的可能。": "we lose the possibility of living alongside nature.", "这个故事还没有结束，": "This story is not over.", "你随时可以重新选择。": "You can always choose again.", "了解了生态保护的重要性": "learned why conservation matters"};
+"琵鹭成功越冬": "The spoonbill survived the winter", "琵鹭未能越冬": "The spoonbill did not survive the winter", "如果我是你 · 同理心旅程": "If I Were You · A Journey of Empathy", "欢迎来到深圳湾红树林": "Welcome to the Mangroves of Shenzhen Bay", "这里是全球 4.6% 黑脸琵鹭的越冬家园": "Winter home to 4.6% of the world’s Black-faced Spoonbills", "每年有近 10 万只候鸟在此停歇": "Nearly 100,000 migratory birds rest here every year", "在这个互动故事中，你将体验两种截然不同的视角：": "In this interactive story, you will live two very different perspectives:", "普通人的日常选择，与一只琵鹭的命运": "the everyday choices of an ordinary person, and the fate of a spoonbill", "请输入你的姓名": "Enter your name", "你的姓名将用于完成证书，我们会妥善保管你的个人信息": "Your name will appear on your certificate. We will keep your information safe.", "开始旅程": "Begin the Journey", "第一部分": "Part One", "人类视角": "Human Perspective", "你好，": "Hello, ", "现在，让我们开始这段旅程。": "Now, let us begin this journey.", "你只是一位普通的深圳市民。": "You are an ordinary resident of Shenzhen.", "接下来是 5 个平常日子里的选择——": "Ahead are 5 choices from ordinary days —", "它们看起来都很小，": "each looks small,", "但每一件，都可能悄悄改变一只黑脸琵鹭的一生。": "yet each may quietly change the life of a Black-faced Spoonbill.", "没有标准答案，跟随你的直觉就好。": "There are no right answers — just follow your instinct.", "进入今天的生活": "Step Into the Day", "第一部分 · 人类视角": "Part One · Human Perspective", "第三部分 · 人类视角 · 反思": "Part Three · Human Perspective · Reflected", "决策 1 / 5": "Decision 1 / 5", "第一次：你选了这一项": "Round 1: you chose this", "轻触屏幕任意位置 · 继续": "Tap anywhere to continue", "决策已修改": "Changed", "保持原决策": "Kept the same", "第二部分": "Part Two", "黑脸琵鹭视角": "A Spoonbill’s Perspective", "你的 5 个选择已完成。": "Your 5 choices are recorded.", "现在，让我们看看这些平常的小事，": "Now let us see what these ordinary little things", "对另一只生命的整个冬天意味着什么……": "mean to another life over an entire winter…", "化身琵鹭": "Become the Spoonbill", "继续": "Continue", "第三部分": "Part Three", "人类视角 · 反思": "Human Perspective · Reflected", "现在，让我们回到人类视角。": "Now, back to the human perspective.", "你刚刚亲身体验了自己的选择，": "You have just experienced first-hand", "对一只琵鹭的影响。": "what your choices meant to a spoonbill.", "如果重新来过，": "If you could choose again,", "你会做出不同的决定吗？": "would you decide differently?", "重新选择": "Choose Again", "第四部分 · 结局": "Part Four · Ending", "COMING SOON · 深圳红树林生物系列 · 敬请期待": "COMING SOON · Creatures of the Shenzhen Mangroves · Stay Tuned", "领取证书": "Receive Your Certificate", "第五部分": "Part Five", "深圳湾红树林生态学习证书": "Shenzhen Bay Mangrove Ecology Certificate", "SHENZHEN BAY MANGROVE ECOLOGY CERTIFICATE": "IF I WERE YOU — MANGROVES × BLACK-FACED SPOONBILL", "兹 证 明": "This is to certify that", "已完成《如果我是你——红树林 × 黑脸琵鹭》互动学习": "has completed “If I Were You — Mangroves × Black-faced Spoonbill”", "理解了普通人的选择对野生动物的影响": "understood how the everyday choices of ordinary people shape the fate of wildlife", "学会了从其他生命的视角思考问题": "learned to see the world from the point of view of other lives", "颁发日期：": "Issued: ", "由深圳明湾学校学生创作，感谢支持": "Created by students of Shenzhen Mingwan School · Thank you for your support", "欢迎回来，": "Welcome back, ", "你已获得学习证书，想要重新体验吗？": "You have earned your certificate. Care to experience it again?", "请先输入你的姓名": "Please enter your name first", "证书已下载": "Certificate downloaded", "分享文案已复制": "Share text copied", "平静": "Calm", "警觉": "Alert", "危险": "Danger", "安全度大幅下降": "Safety drops sharply", "安全度下降": "Safety drops", "安全度上升": "Safety rises", "安全度": "Safety", "体力持续流失": "Stamina keeps draining", "体力 +": "Stamina +", "体力 -": "Stamina -", "体力": "Stamina", "｜": "|", "（": " (", "）": ")", "周末的鱼塘": "The Old Fish Pond", "你小区旁边那片老鱼塘地块要改造了，社区议事会正在征求居民意见。": "The old fish-pond plot by your neighbourhood is being redeveloped. The community council is gathering residents’ opinions.", "建成商业综合体": "Build a commercial complex", "更多店铺、更热闹，周末有地方逛": "More shops, more buzz — somewhere to go on weekends", "建成滨水商业街，留一小片水塘": "Build a waterfront mall, keep a small pond", "看起来也有水有绿化，但人流不会少": "Looks green and watery, but the crowds will come", "保留成生态鱼塘公园": "Keep it as an ecological fish-pond park", "水面和滩涂都留下，限制人流": "Keep the water and the mudflat, limit visitors", "塔吊的灯亮了一整夜。": "The crane lights blazed all night.", "它连夜飞走，去找新的落脚点。": "It flew away in the dark, looking for a new roost.", "水塘太小，人声离得太近。": "The pond is too small, the voices too close.", "它盘旋了三圈，没有落下去。": "It circled three times, and did not land.", "夜里，它有了一个安静的落脚点。": "That night, it had a quiet place to rest.", "那次表决之后，它的夜栖地出了问题。": "After that vote, its night roost went wrong.", "周末去湾边": "A Day at the Bay", "难得的好天气，你去深圳湾看鸟。滩涂上正落着一群黑脸琵鹭。": "A rare fine day. You go birdwatching at Shenzhen Bay, where a group of Black-faced Spoonbills rests on the mudflat.", "翻过围栏走近拍照": "Climb the fence for a closer photo", "能拍到更清楚的照片": "You can get a clearer shot", "蹲在滩涂边投喂面包": "Squat by the flat and feed them bread", "你觉得这样是在帮它": "You feel like you are helping", "在观鸟屋安静观察": "Watch quietly from the bird hide", "隔开一段距离，用镜头拉远": "Keep your distance; let the lens zoom", "太近了——扑棱！": "Too close — flap, flap!", "它被惊起，飞走了。": "Startled, it takes off and flies away.", "面包屑落在滩涂上。": "Breadcrumbs land on the mudflat.", "它犹豫着凑近——那不是它的食物。": "It hesitantly comes near — that is not its food.", "隔着围栏，它低头觅食，没有被打扰。": "Behind the fence it forages, undisturbed.", "有人靠近的每一次，它都得丢下食物逃开。": "Every time someone came close, it had to drop its food and flee.", "滩涂上的渔网": "The Net on the Mudflat", "傍晚散步，你在滩涂边看到一张被丢弃的废渔网，半浸在水里。": "On an evening walk you see an abandoned fishing net by the mudflat, half-soaked in the water.", "与我无关，走开": "Not my business — walk on", "反正会有专人处理": "Someone will deal with it sooner or later", "拍张照发到群里，问问是谁的": "Photograph it and ask in the group chat", "发完消息，继续散步": "Send the message, keep walking", "拍照上报回收志愿者": "Photograph and report it to the cleanup volunteers", "顺手的事，一分钟就好": "A one-minute favour", "水很平静。": "The water looks calm.", "水下的那张网，它看不见。": "The net below — it cannot see it.", "群里没人回复。": "No one in the group replies.", "那张网还在水里，等着。": "The net is still there, waiting.", "几天后，有人把那张网捞走了。": "Days later, someone pulled that net out.", "水下那团看不见的网，差点让它再也飞不起来。": "That invisible net nearly stopped it from flying again.", "晚饭后的半锅油汤": "Half a Pot of Greasy Soup", "晚饭后收拾桌子，锅里剩了半锅油汤和菜渣。": "Clearing the table after dinner, you find half a pot of greasy soup and scraps.", "楼下路边就有一个雨水篦子。": "Right by the road downstairs is a storm drain.", "连汤带油倒进雨水篦子": "Pour it all into the storm drain", "离家最近，几步路的事": "The closest option — just a few steps", "倒进马桶冲走": "Flush it down the toilet", "反正最后都是进下水道": "It all ends up in the sewer anyway", "汤水滤渣进水槽，剩菜进厨余": "Strain it into the sink; scraps into food waste", "厨房污水会先送去处理厂": "Kitchen water goes to the treatment plant first", "顺着雨水管，油汤直接进了海湾。": "Down the rain pipe, the greasy soup went straight into the bay.", "它扫了一整天，喙里全是泥。": "It swept all day — its bill full of mud.", "马桶通向污水管。": "The toilet leads to the sewer.", "但突然多出来的油，处理厂也吃不消。": "But a sudden surge of oil is more than the plant can handle.", "退潮后，滩涂里的鱼多得很。": "After the tide went out, the flat was full of fish.", "雨水篦子直通海湾，那片滩涂的水变浑了。": "The storm drain runs straight to the bay — that flat turned murky.", "凌晨的邀请": "A Before-Dawn Invitation", "志愿者群里招募人手：下周清晨的黑脸琵鹭全球同步调查，要早起。": "The volunteer group is recruiting for next week’s dawn Black-faced Spoonbill global census. You must get up early.", "起不来，把闹钟按掉了": "Can’t get up — silence the alarm", "少我一个不影响什么": "One person less won’t matter", "报了名，但睡过了头": "Signed up, but overslept", "心里想去，身体很诚实": "Willing heart, sleepy body", "报名了，迟到了一小时": "Joined, but an hour late", "赶了个尾巴，帮忙记了些数据": "Caught the tail end; helped record some data", "早早到场，全程帮忙记录": "Arrive early, record the whole count", "观鸟屋需要更多双眼睛": "The hide needs more pairs of eyes", "那个清晨，观测记录少了一页。": "That morning, a page was missing from the survey records.", "没有人数它。": "No one counted it.", "观测点等了她二十分钟。": "The survey team waited twenty minutes.", "少一双眼睛，就少一片滩涂被看见。": "One pair of eyes less — one flat less seen.", "那个清晨，有一双眼睛": "That morning, one pair of eyes", "记下了一部分数字。": "recorded part of the numbers.", "记下了关于它的每一个数字。": "recorded every number about it.", "有人的地方，才有人为它说话。": "Only where people care does someone speak for it.", "2024 年 10 月 15 日，清晨。": "October 15, 2024. Dawn.", "经过数千公里的飞行，": "After thousands of kilometres of flight,", "你——一只黑脸琵鹭，终于抵达深圳湾。": "you — a Black-faced Spoonbill — have finally reached Shenzhen Bay.", "你要在这里度过整个冬天，": "You will spend the whole winter here,", "攒够体力，明年春天才能北归繁殖。": "gaining enough strength to fly north and breed next spring.", "你的生存，取决于这里的环境，": "Your survival depends on this place,", "以及……这座城市里无数普通人的选择。": "and on… the countless small choices of ordinary people in this city.", "你发现了一片安静的鱼塘——": "You find a quiet fish pond —", "水浅，鱼多，几乎没有干扰。": "shallow water, plenty of fish, almost no disturbance.", "这里将成为你整个冬天的夜栖地。": "This will be your night roost for the whole winter.", "你常去的那片鱼塘，消失了。": "The fish pond you always used is gone.", "围栏立了起来，机器日夜轰鸣。": "Fences up, machines roaring day and night.", "你必须连夜寻找新的夜栖地。": "You must search through the night for a new roost.", "你常去的那片鱼塘，被改成了热闹的商业街。": "The pond you always used has become a busy shopping street.", "剩下的水面又小又吵，落不下去。": "The water left is small and noisy — no way to land.", "你得重新找地方。": "You must find somewhere else.", "天快黑了，工地还没有停。": "Dusk falls; the worksite has not stopped.", "今晚，睡在哪里？": "Where will you sleep tonight?", "飞去远处安静的滩涂": "Fly to a distant, quiet flat", "要多飞一段夜路，但那里没有人": "A long flight in the dark — but no people there", "落在旁边的高压线塔上": "Land on the pylon nearby", "近，省力，但铁塔冷得扎脚": "Close and easy, but the cold steel bites your feet", "挤进附近的芦苇丛": "Squeeze into the reeds nearby", "离工地最近，整夜都是轰鸣": "Closest to the worksite — roaring all night", "你摸黑飞了很远，终于落在一片安静的水面。": "You fly far in the dark and finally settle on quiet water.", "翅膀很酸，但至少，没有人声。": "Your wings ache — but at least, no voices.", "你在铁塔上缩了一夜。": "You huddle on the pylon all night.", "风吹得厉害，天亮时腿脚都僵了。": "The wind is fierce; by dawn your legs are stiff.", "芦苇丛整夜都在震动。": "The reeds tremble all night.", "你一次次惊醒，天亮时疲惫不堪。": "You startle awake again and again, exhausted by dawn.", "潮水退了，到了吃饭的时候。": "The tide is out; time to eat.", "今天，去哪里觅食？": "Where will you forage today?", "开阔的滩涂中央": "The open middle of the flat", "鱼最多，但四周空旷，无处可躲": "Most fish — but open all around, nowhere to hide", "红树林边缘": "The edge of the mangroves", "安静安全，只是鱼少一些": "Quiet and safe — just fewer fish", "排水口附近": "Near the outfall", "常有碎屑漂来，但气味有点不对": "Scraps often drift here — but the smell is off", "你落在滩涂中央，把长喙扫进水里。": "You land mid-flat and sweep your bill through the water.", "希望这里没有打扰。": "Let there be no disturbance here.", "滩涂中央的水有一股怪味。": "The water here smells strange.", "你硬着头皮开始扫喙。": "You start sweeping anyway.", "红树替你挡住了风和人影。": "The mangroves block the wind and the shadows.", "你贴着树影觅食——安心，但收获一般。": "You forage in the tree-shade — at ease, but the pickings are thin.", "排水口的水面上浮着一层油花。": "A film of oil floats on the outfall water.", "你扫了半天，只捞起一些碎屑。": "You sweep and sweep — only scraps.", "水流带来了不少碎屑，小鱼在附近打转。": "The current brings scraps; small fish circle nearby.", "但这里没有遮掩，你得多留神。": "But there is no cover here — stay alert.", "开始觅食": "Foraging begins", "潮水退去，滩涂上到处是小鱼小虾。": "The tide is out; the flat teems with small fish and shrimp.", "把勺状的长喙扫进水里，几乎不会落空。": "Sweep your spoon bill through the water — you will hardly miss.", "你把长喙扫进水里。": "You sweep your bill through the water.", "有鱼，但不多——要花些工夫。": "Some fish, but not many — it takes effort.", "你把长喙扫进水里——水是浑的，气味不对。": "You sweep your bill — the water is murky; the smell is wrong.", "小鱼小虾少得可怜。": "Pitifully few fish and shrimp.", "收获不错，这个冬天可以吃得很好。": "A good haul — you will eat well this winter.", "不算丰盛，但省着点吃，也够撑。": "Not rich, but enough if you economize.", "这样的效率，远远填不饱肚子。": "At this rate, your belly will stay empty.", "低头觅食": "Forage", "找到吃的！体力 +": "Found food! Stamina +", "什么也没找到……": "Found nothing…", "共获得体力 +": "Stamina gained +", "几个游客翻过围栏，带着狗朝你走来——": "Tourists climb over the fence, a dog at their side, walking toward you —", "快飞离！": "Fly, now!", "振翅飞逃": "Flap & Flee", "你在最后一刻腾空而起，心跳如鼓。": "You burst into the air at the last second, heart pounding.", "受惊之后，很久都无法安心觅食。": "After the fright, you cannot forage in peace for a long while.", "你飞得慢了半拍，狗叫声几乎贴着翅膀掠过。": "You were half a beat slow; the barking grazed your wings.", "你落到了更远的滩涂上，浑身发抖。": "You land on a far flat, trembling all over.", "这个冬天，你已经被迫飞逃了无数次……": "This winter, you have been forced to flee countless times…", "这片水域不久前有人清理过。": "These waters were cleaned not long ago.", "没有看不见的网，没有藏起来的地笼。": "No hidden nets, no hidden traps.", "你几乎忘了危险是什么感觉。": "You have almost forgotten what danger feels like.", "你的脚掠过水底，忽然碰到一团滑腻的东西。": "Your foot grazes the bottom and touches something slick.", "你本能地一蹬——还好，只是缠住的水草。": "You kick instinctively — luckily, only tangled weed.", "但这片水域，让你不敢再大意。": "But you will never be careless in these waters again.", "你的脚被水下的什么东西缠住了——": "Something underwater has tangled your foot —", "是那张被丢弃的渔网！": "the abandoned fishing net!", "越挣越紧。你必须拼命挣扎。": "The more you struggle, the tighter it gets. You must fight with everything you have.", "挣扎！": "Struggle!", "你用尽全身力气扭动身体（": "You twist with all your strength (", "你终于挣脱了。": "You finally tear free.", "脚上留下深深的勒痕，羽毛凌乱不堪。": "Deep welts mark your leg; your feathers are a mess.", "从今往后，你会害怕每一片安静的水域。": "From now on, every quiet water will frighten you.", "……": "…", "一月，寒潮南下。": "January. A cold wave sweeps south.", "气温骤降，滩涂结了薄冰。": "The temperature plunges; thin ice forms on the flat.", "这个夜晚，怎么熬过去？": "How will you survive this night?", "缩进避风的泥坑，一动不动": "Huddle in a sheltered mud pit, motionless", "省下体力，但要饿一整夜": "Save strength — but go hungry all night", "冒着寒风继续觅食": "Keep foraging in the icy wind", "赌一把——也许能找到吃的": "Gamble — maybe you will find food", "和同伴挤在一起取暖": "Huddle together with the flock", "大家靠在一起，风就小了": "Together, the wind feels smaller", "你把喙埋进背羽，缩成一团。": "You tuck your bill into your back feathers and curl up.", "寒风刮了一整夜，你终于撑到了天亮。": "The icy wind howls all night; you make it to dawn.", "风很大，但退潮的泥坑里困住了不少小鱼。": "The wind is fierce, but stranded fish thrash in the tide pools.", "这顿冒险的饭，吃得值。": "This risky meal was worth it.", "风太大了，你几次下喙都被吹歪。": "The wind is too strong; your bill is blown aside again and again.", "不仅没吃到什么，还耗掉了体力。": "You catch little and lose strength.", "十几只琵鹭挤在背风的泥滩上。": "A dozen spoonbills huddle on the sheltered mud.", "彼此的体温，撑过了最冷的时刻。": "Each other’s warmth carries you through the coldest hour.", "这只黑脸琵鹭的旅程，在这里结束了。": "The journey of this Black-faced Spoonbill ends here.", "它没能等到春天，": "It never saw the spring,", "没能飞回北方的繁殖地，": "never flew back to its northern breeding grounds,", "没能延续自己的生命。": "never passed on its life.", "而导致这一切的，": "And what caused all this", "是几个月里，一些看似普通的小事……": "were months of seemingly ordinary little things…", "这些，都是你在人类视角中做出的选择。": "These were the choices you made in the human perspective.", "回到人类视角": "Back to the Human Perspective", "2025 年 3 月，春天。": "March 2025. Spring.", "你成功了。": "You made it.", "体力充沛，羽毛丰满。": "Strong, full-feathered.", "你和其他黑脸琵鹭一起，启程北归。": "Together with the other spoonbills, you set off north.", "8000 公里的旅程，你完成了一半。": "Half of the 8,000-kilometre journey is done.", "而这一切，要感谢深圳湾为你提供的——": "And all of this was made possible by what Shenzhen Bay gave you —", "安全的栖息地、充足的食物、较少的干扰。": "safe roosts, plenty of food, few disturbances.", "这些，都源于几个月里，": "All of it came from the kind choices", "许多普通人做出的善意选择。": "made by many ordinary people over these months.", "你活下来了——勉强。": "You survived — barely.", "这个冬天消耗了你太多，": "This winter took too much from you;", "北归的路上，每一步都更加艰难。": "every step of the journey north will be harder.", "不是所有的同伴都能撑到这里。": "Not all of your companions made it this far.", "你回头望了一眼深圳湾，": "You look back at Shenzhen Bay,", "振翅，向北飞去。": "spread your wings, and fly north.", "（在这段体验中，那只琵鹭": "(In this story, the spoonbill ", "成功越冬，北归繁殖": "made it through the winter and flew north", "没能熬过这个冬天": "did not survive the winter", "结局 A · 初心即善": "Ending A · Kind from the Start", "结局 B · 觉醒者": "Ending B · The Awakened", "结局 C · 犹豫者": "Ending C · The Hesitant", "结局 D · 未觉醒者": "Ending D · The Unmoved", "[NAME]，你做到了。": "[NAME], you did it.", "从一开始，你就选择了": "From the very beginning, you chose", "为黑脸琵鹭留出生存空间。": "to leave room for the Black-faced Spoonbill.", "即使在体验它们的痛苦之前，": "Even before experiencing their suffering,", "你就已经理解：": "you already understood:", "每一个微小的选择，都关乎其他生命的存续。": "every small choice bears on another life’s survival.", "这种同理心，非常珍贵。": "That empathy is precious.", "因为在现实中，": "In reality,", "并非所有人都有机会": "not everyone has the chance", "先变成一只琵鹭，再做决定。": "to become a spoonbill before deciding.", "你的选择，代表了一种可能：": "Your choices represent a possibility:", "普通人的日常，与荒野温柔共存。": "the everyday life of ordinary people, gently coexisting with the wild.", "展现了卓越的生态同理心": "showed outstanding ecological empathy", "[NAME]，你改变了。": "[NAME], you changed.", "第一次，你按照「平常的习惯」做选择，": "The first time, you chose by “habit”,", "那些选择看起来方便、省事、理所当然。": "choices that looked easy, convenient, obvious.", "但当你变成一只黑脸琵鹭，": "But when you became a Black-faced Spoonbill", "亲身体验那些选择带来的后果时，": "and felt their consequences first-hand,", "你明白了：": "you understood:", "每一件「无关紧要」的小事，": "every “trivial” little thing", "都可能是另一个生命的生死关头。": "may be a matter of life and death for another being.", "第二次，你做出了不同的选择。": "The second time, you chose differently.", "这就是同理心的力量。": "That is the power of empathy.", "现实中，我们无法真的变成琵鹭，": "In real life we cannot truly become spoonbills,", "但我们可以学会想象：": "but we can learn to imagine:", "「如果我是你，我需要什么？」": "“If I were you, what would I need?”", "你已经学会了这一点。": "You have learned that.", "完成了重要的认知转变": "completed a profound shift in understanding", "[NAME]，你开始改变了。": "[NAME], you began to change.", "第二次面对选择时，": "The second time,", "你改变了其中的 [X] 个决定。": "you changed [X] of your decisions.", "这意味着，你开始意识到": "It means you are beginning to see", "日常的小事，会汇聚成其他生命的命运。": "how small daily things gather into the fate of other lives.", "但改变从来不是容易的事。": "But change is never easy.", "它常常需要我们在": "It often asks us to weigh", "方便与责任、习惯与良知之间": "convenience against responsibility, habit against conscience.", "做出艰难的取舍。": "to make hard trade-offs.", "你已经迈出了第一步，": "You have taken the first step;", "接下来，还需要更多的勇气。": "what comes next takes more courage.", "记住琵鹭的视角，": "Remember the spoonbill’s view,", "记住那些你曾经历的困境。": "remember the hardships you lived through.", "开始了保护意识的觉醒": "began the awakening of conservation awareness", "[NAME]，这个结果让人担忧。": "[NAME], this result is worrying.", "即使亲身体验了黑脸琵鹭的困境，": "Even after living the spoonbill’s plight first-hand,", "你依然选择了同样的做法。": "you still chose the same way.", "或许你认为：": "Perhaps you believe", "便利更重要，": "convenience matters more,", "个人的小事无关紧要。": "that one person’s small acts are insignificant.", "但请记住：": "But remember:", "2025 年，全球只剩 7,081 只黑脸琵鹭。": "In 2025, only 7,081 Black-faced Spoonbills remain on Earth.", "每一只的生存，都依赖普通人的善意。": "Each one’s survival depends on the kindness of ordinary people.", "当最后一只琵鹭消失时，": "When the last spoonbill disappears,", "失去的不只是一个物种，": "we lose more than a species —", "还有我们与自然共存的可能。": "we lose the possibility of living alongside nature.", "这个故事还没有结束，": "This story is not over.", "你随时可以重新选择。": "You can always choose again.", "了解了生态保护的重要性": "learned why conservation matters",
+"重置记录": "Reset Records",
+"从哪一部分的哪一关开始？": "Which part and which level would you like to start from?",
+"第一次": "First Time",
+"第二次": "Second Time",
+"第1站": "Stop 1", "第2站": "Stop 2", "第3站": "Stop 3", "第4站": "Stop 4", "第5站": "Stop 5",
+"先完成「第一次」，再进入第二次": "Finish the First Time before starting the Second",
+"确定重置吗？\n本机上的证书与进度存档将被清除，下次进入需重新输入姓名。": "Reset records?\nYour certificate and saved progress on this device will be cleared, and you will need to enter your name again next time.",
+"记录已重置": "Records reset"};
 /* 并行编辑兜底：确保关键词条不丢失 */
 Object.assign(EN_DICT,{
   "下载证书":"Download","分享证书":"Share","返回首页":"Home",
@@ -2147,6 +2200,145 @@ Object.assign(EN_DICT,{
   "继续":"Continue","轻触屏幕任意位置 · 继续":"Tap anywhere to continue",
   "第一次：你选了这一项":"Round 1: you chose this",
   "COMING SOON · 深圳红树林生物系列 · 敬请期待":"COMING SOON \u00B7 Creatures of the Shenzhen Mangroves \u00B7 Stay Tuned"
+});
+/* 英文模式补全：新闻剪影、旅程文案、小游戏提示、结局反思等 */
+Object.assign(EN_DICT,{
+  /* 旅程条 */
+  "10月":"Oct","11月":"Nov","12月":"Dec","1月":"Jan","3月":"Mar",
+  "出发":"Departure","夜栖":"Night Roost","觅食":"Foraging","渔网":"Fishing Nets","寒潮":"Cold Snap","抵达":"Arrival","北归":"Northbound",
+  "出发南下":"Departure Southbound",
+  /* 出发文案 */
+  "十月，北方。":"October. The far north.",
+  "雏鸟的羽毛已经长成，":"Your fledgling feathers have grown in,",
+  "寒风一天紧过一天——是时候出发了。":"the cold wind bites harder each day — it is time to leave.",
+  "你和同伴振翅南下，":"You and your flock beat southward,",
+  "前方，是数千公里的海岸线。":"and ahead stretch thousands of kilometres of coastline.",
+  "一路上，你要找到能歇脚的夜栖地、":"Along the way you must find safe places to roost,",
+  "够吃的食物，":"enough food to eat,",
+  "还要躲开一次又一次的危险。":"and dodge danger again and again.",
+  /* 夜栖 */
+  "今晚，你能睡个安稳觉了。":"Tonight, you can finally sleep in peace.",
+  "滩涂边有围栏和隐蔽的观鸟屋。":"Fences and hidden bird hides line the mudflat.",
+  "人们在远处静静观察，没有人打扰你。":"People watch quietly from afar; no one disturbs you.",
+  "你可以安安心心，把长喙扫进水里。":"You can sweep your long bill through the water, free of worry.",
+  /* 抵达深圳湾（好日子） */
+  "一月末，海岸线的尽头——":"Late January. The end of the coastline —",
+  "深圳湾，到了。":"Shenzhen Bay, at last.",
+  "红树林沿着湾岸铺开，":"Mangroves spread along the bay shore,",
+  "滩涂上挤满了小鱼小虾，":"the mudflat teems with small fish and shrimp,",
+  "远处观鸟屋的镜头里，全是善意。":"and every lens in the distant hides is full of goodwill.",
+  "你把勺状的长喙扫进水里，":"You sweep your spoon-shaped bill through the water,",
+  "安心地，把一路耗掉的体力一口口补回来。":"calmly refueling the strength the journey burned away, bite by bite.",
+  "这个冬天剩下的日子，":"For the rest of this winter,",
+  "你可以活得很好。":"you can live well.",
+  /* 觅食结果 */
+  "喙尖一挑——一条小鱼！":"A flick of the bill — a small fish!",
+  "扫到一只小虾！":"Swept up a little shrimp!",
+  "泥里翻出一条弹涂鱼！":"Dug a mudskipper out of the mud!",
+  "又一口，吃到了！":"Another bite — got it!",
+  "长喙横扫，落空一半，但有一口！":"A wide sweep — half misses, but one catch!",
+  "什么也没捞到……":"Caught nothing at all…",
+  "只有一口浑水":"Only a beakful of murky water",
+  "泥浆从喙边滑走了":"The mud slipped away from your bill",
+  "水面晃了晃，什么都没有":"The water rippled — nothing there",
+  /* 飞逃小游戏 */
+  "快点击「振翅飞逃」，帮助琵鹭飞离！":"Tap \u201CFlap & Fly\u201D quickly to help the spoonbill escape!",
+  "你奋力振翅，腾空而起，心跳如鼓。":"You beat your wings hard, lift off, heart pounding.",
+  /* 渔网小游戏 */
+  "网越挣越紧。不停快速点击「挣扎」，":"The net tightens as you struggle. Keep tapping \u201CStruggle\u201D fast —",
+  "一旦停下来，力气就会被网一点点拽回去。":"the moment you stop, it drags your strength away bit by bit.",
+  "你用尽全身力气扭动身体":"You twist your body with all your strength",
+  "网又勒紧了几分":"The net cinches tighter",
+  "羽毛在挣扎中凌乱不堪":"Your feathers tangle into disarray",
+  "你蹬直了腿，再挣一下":"You kick straight and struggle again",
+  "泥水四溅，网却越缠越乱":"Mud splatters everywhere, but the net only tangles worse",
+  /* 结局反思 */
+  "老鱼塘被建成了商业区，它失去了最安全的夜栖地":"The old fishpond became a commercial district — it lost its safest night roost",
+  "游客一次次翻过围栏走近，它被迫飞逃、体力耗尽":"Visitors kept climbing the fence toward it — forced escapes wore its strength away",
+  "那张废弃的渔网没有被上报回收，它的脚被缠住，再也无法飞翔":"The abandoned net was never reported or recovered — its foot was snared, and it could never fly again",
+  "半锅油汤被倒进了雨水篦子，滩涂变浑，它花了远超想象的时间觅食":"Half a pot of oily broth was poured into the storm drain; the mudflat turned murky and foraging took far longer than it should",
+  "还记得吗？":"Remember?",
+  "当时——":"Back then —",
+  "体力耗尽之前，它经历了太多看不见的困难——":"Before its strength ran out, it endured too many unseen hardships —",
+  "琵鹭视角中——":"Now in the spoonbill's view —",
+  /* 寒潮退去 / 春天 */
+  "二月末，寒潮终于退了。":"Late February. The cold snap finally breaks.",
+  "气温一天天回升，":"The temperature climbs day by day,",
+  "滩涂上的薄冰悄悄融化，化成细细的水痕。":"and the thin ice on the mudflat quietly melts into fine streaks of water.",
+  "你还不知道，":"You do not yet know,",
+  "身体里攒下的每一分体力，":"that every ounce of strength stored in your body",
+  "都决定着北归路上的一步一里。":"will decide every step of the northbound journey.",
+  "三月，深圳湾。":"March. Shenzhen Bay.",
+  "水位渐退，鱼群从深处回来了，":"The tide recedes, fish return from the depths,",
+  "红树林的呼吸根冒出滩涂，冒出新绿。":"the mangroves' breathing roots pierce the mudflat, sprouting fresh green.",
+  "同伴们开始试飞、盘旋、鸣叫——":"Your flock begins test flights, circling, calling —",
+  "北归的时刻，快到了。":"the moment of northbound departure is near.",
+  /* 真实新闻剪影 */
+  "你做出了第":"You made choice No. ","个选择。":".",
+  "这不是虚构——在真实世界里，同样的事一直在发生。":"This is not fiction — in the real world, the same things keep happening.",
+  "真实事件剪影 · REAL NEWS":"True Events · REAL NEWS",
+  "来源：":"Source: ",
+  "下一个选择":"Next Choice","看看结局":"See the Ending",
+  "2002 年 12 月 — 2003 年 1 月":"December 2002 — January 2003",
+  "73 只黑脸琵鹭集体中毒死亡，17 只获救":"73 Black-faced Spoonbills died of mass poisoning; 17 were rescued",
+  "台湾曾文溪口的养殖鱼塭越冬地，黑脸琵鹭分四波相继倒下——":"At the aquaculture ponds of Zengwen Estuary in Taiwan, China, spoonbills collapsed in four successive waves —",
+  "它们吃了携带肉毒杆菌毒素的腐败鱼蛤。":"They had eaten rotten fish and clams carrying botulinum toxin.",
+  "事后调查指向鱼塘水质恶化：高温低气压让水中溶氧骤降，":"The investigation pointed to worsening pond water quality: heat and low pressure crashed the dissolved oxygen,",
+  "文蛤大量死亡腐败，毒素顺着食物链进了琵鹭体内。":"clams died and rotted in droves, and the toxin climbed the food chain into the spoonbills.",
+  "那一年，全球黑脸琵鹭只有约 1,000 只。":"That year, only about 1,000 Black-faced Spoonbills remained worldwide.",
+  "73 只，相当于全球总数的近 7%。":"73 birds — nearly 7% of the entire global population.",
+  "受害者也不止琵鹭——鱼和文蛤同样大量死亡。":"The spoonbills were not the only victims — fish and clams died en masse too.",
+  "公共电视台《我们的岛》· 黑琵之家研究黑面琵鹭中毒事件":"Public TV \u201COur Island\u201D \u00B7 On the spoonbill poisoning incident",
+  "2026 年 9 月 28 日":"September 28, 2026",
+  "深圳湾公园强光灯惊扰候鸟，记者调查：暂无处罚依据":"Bright bike lights disturb migratory birds at Shenzhen Bay Park; reporter finds no legal basis for penalties",
+  "有网友发帖反映，深圳湾公园夜间骑行的强远光灯惊扰栖息候鸟。":"Netizens reported that powerful bike lights on night rides at Shenzhen Bay Park were disturbing roosting migratory birds.",
+  "而为了不打扰鸟儿，这座公园甚至曾拒绝增设路灯——":"To avoid disturbing the birds, this park had even once refused to add street lamps —",
+  "「为鸟熄灯」后来被写进《深圳经济特区红树林湿地保护若干规定》。":"\u201CLights off for the birds\u201D was later written into the Shenzhen SEZ Mangrove Wetland Protection Regulations.",
+  "深圳还率先明确提出「拒绝投喂」：":"Shenzhen was also the first to explicitly call for \u201Cno feeding\u201D:",
+  "面包饼干看似爱心，实则让候鸟营养不良、":"bread and biscuits look like kindness, but they leave migratory birds malnourished",
+  "逐渐丧失野外觅食与迁徙的本能。":"and gradually erode their instinct to forage in the wild and migrate.",
+  "深圳新闻网 · 深圳湾公园被曝单车强光扰民惊候鸟":"sznews.com \u00B7 Bright bike lights at Shenzhen Bay Park disturb migratory birds",
+  "2026 年 4 月 11 日":"April 11, 2026",
+  "黑面琵鹭遭钓鱼线缠绕受困多日，送医不治":"Black-faced Spoonbill tangled in fishing lines for days dies despite rescue",
+  "苗栗西湖溪湿地，一只北返途中的黑面琵鹭被发现趴卧在地——":"In the Xihu Creek wetland of Miaoli, Taiwan, China, a spoonbill on its northbound journey was found lying on the ground —",
+  "嘴喙和脚部被多种钓鱼线、渔网线缠住，已奄奄一息。":"its bill and legs wrapped in fishing lines and net lines, barely alive.",
+  "救援人员到场移除鱼线送医，当晚仍因衰竭过重死亡。":"Rescuers removed the lines and rushed it to care, but it died of exhaustion that night.",
+  "县方呼吁：切勿随意丢弃渔网、鱼线，":"Local authorities urged: never discard fishing nets or lines carelessly —",
+  "「这些看似不起眼的行为，可能对野生动物造成致命的威胁。」":"\u201Cthese seemingly trivial acts can be fatal to wildlife.\u201D",
+  "公视新闻网 · 黑面琵鹭受困苗栗西湖湿地":"PTS News \u00B7 Spoonbill trapped in Xihu wetland, Miaoli",
+  "2025 年 1 月 10 日":"January 10, 2025",
+  "深圳湾赤潮持续数周：这片海常年「劣四类」水质":"Red tide in Shenzhen Bay persists for weeks: the sea sits at \u201Cworse than Class IV\u201D water quality year-round",
+  "2024 年 12 月 19 日起，球形棕囊藻赤潮在深圳湾持续暴发，":"Since December 19, 2024, a Phaeocystis red tide has kept flaring up across Shenzhen Bay,",
+  "海面呈大片黄褐色斑块。官方通报：":"patching the sea in large yellow-brown blotches. Official reports:",
+  "深圳湾海水因氮磷营养盐长期超标，常年处于劣四类水质——":"Shenzhen Bay's seawater has long exceeded nitrogen and phosphorus limits, stuck at worse-than-Class-IV quality —",
+  "生活污水正是营养盐的重要来源。":"and domestic sewage is a major source of those nutrients.",
+  "历史上并不只有鸟受害：":"Birds were not the only victims in history:",
+  "2007 年 8 月，深圳湾红树林海岸曾出现死鱼绵延近 1 公里，":"In August 2007, dead fish stretched nearly 1 km along the Shenzhen Bay mangrove shore,",
+  "海水暗红发臭，鱼虾贝类因缺氧和毒素大量死亡。":"the water dark red and foul; fish, shrimp and shellfish died en masse from oxygen depletion and toxins.",
+  "深圳特区报 · 深圳海域赤潮暂未见影响鱼类及候鸟":"Shenzhen Special Zone Daily \u00B7 Red tide not yet affecting fish or migratory birds",
+  "2025 年 4 月 2 日":"April 2, 2025",
+  "全球黑脸琵鹭同步普查：7,081 只，首次突破 7,000":"Global census: 7,081 Black-faced Spoonbills — first time past 7,000",
+  "由香港观鸟会统筹的全球同步普查公布：":"The global synchronized census coordinated by the Hong Kong Bird Watching Society announced:",
+  "黑脸琵鹭全球 7,081 只——而上世纪 80 年代末，":"7,081 spoonbills worldwide — while in the late 1980s,",
+  "这个数字只有 288 只。后海湾（含香港及深圳）录得 328 只。":"the count was a mere 288. Deep Bay (Hong Kong and Shenzhen) recorded 328.",
+  "数字背后是 30 年的保育，也是一双双普通人的眼睛：":"Behind the numbers are 30 years of conservation — and the eyes of countless ordinary people:",
+  "2026 年普查再创新高 7,746 只，IUCN 等级降为「易危」。":"The 2026 census hit a new high of 7,746, and the IUCN status was downgraded to \u201CVulnerable\u201D.",
+  "而 2020 年，深圳湾航道疏浚工程正是被网友发现":"In 2020, the Shenzhen Bay channel-dredging project was stopped after netizens found",
+  "环评报告抄袭造假（通篇 35 处「湛江」）而被叫停——":"its environmental report was plagiarized (35 leftover mentions of \u201CZhanjiang\u201D) —",
+  "每一次关注和上报，都不是没有用的。":"every bit of attention and every report matters.",
+  "新华社 / 深圳政府在线 · 黑脸琵鹭全球数量突破七千只":"Xinhua / sz.gov.cn \u00B7 Global spoonbill population passes 7,000",
+  /* 管理面板 & 其他 */
+  "成功越冬":"Survived the winter","未能越冬":"Did not survive","未知结局":"Unknown ending",
+  "确定重置吗？":"Reset records?",
+  "本机上的证书与进度存档将被清除，下次进入需重新输入姓名。":"Your certificate and saved progress on this device will be cleared, and you will need to enter your name again next time.",
+  "用这个身份，从哪个视角继续？":"With this identity, which perspective would you like to continue from?",
+  "记录已同步到云端":"Records synced to the cloud",
+  "证书已下载":"Certificate downloaded",
+  "分享文案已复制":"Share text copied",
+  "黑脸琵鹭":"Black-faced Spoonbill",
+  "这一次，每做出一个选择，":"This time, with every choice you make,",
+  "我们都会翻开一份真实的新闻剪影——":"we will turn to a real news clipping —",
+  "那些事，都真实发生过。":"these things really happened."
 });
 const EN_KEYS=Object.keys(EN_DICT).sort((a,b)=>b.length-a.length);
 const T=s=>(LANGV==='en'&&EN_DICT[s])?EN_DICT[s]:s;
@@ -2176,6 +2368,7 @@ new MutationObserver(ms=>{ if(LANGV!=='en') return;
   });
 }).observe(document.body,{childList:true,subtree:true,characterData:true});
 function applyLangUI(){
+  document.body.classList.toggle('en', LANGV==='en');
   document.title = LANGV==='en' ? 'If I Were You · Shenzhen Bay Black-faced Spoonbill' : '如果我是你 · 深圳湾黑脸琵鹭互动科普';
   $('lang-btn').textContent = LANGV==='en' ? '中文' : 'EN';
   $('name-input').placeholder = T('请输入你的姓名');
