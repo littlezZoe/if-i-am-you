@@ -216,9 +216,13 @@
   /* 首页关卡选择 */
   .lvl-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:16px;max-width:680px}
   .lvl-tip{width:100%;font-size:13px;color:var(--ink-soft);letter-spacing:.15em;text-align:center}
+  .pick-wrap{display:flex;flex-direction:column;align-items:center;width:100%;max-width:680px;margin-top:16px}
   .lvl-chip{font-size:13px;padding:7px 16px;border:1px solid var(--line);background:#fffdf8;border-radius:999px;cursor:pointer;letter-spacing:.05em;font-family:inherit;color:var(--ink)}
   .lvl-chip:hover{border-color:var(--ink)}
   .lvl-chip.on{background:var(--ink);border-color:var(--ink);color:#fffdf8}
+  .lvl-row.one-row{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .lvl-row.one-row::-webkit-scrollbar{display:none}
+  .lvl-row.one-row .lvl-chip{flex:0 0 auto;white-space:nowrap}
 </style>
 </head>
 <body data-page-node-id="x3VWut5oxqJOcEZ2CdxpF4">
@@ -265,7 +269,7 @@
 
   <!-- 第一部分引导 -->
   <section class="screen" id="s-brief1" data-page-node-id="Brm3Toh2N22QGAdcdQogxG">
-    <div class="lvl-row" id="pick-human" style="display:none"></div>
+    <div id="pick-human" class="pick-wrap" style="display:none"></div>
     <p class="kicker" data-page-node-id="dAcE7JQKx1xvCvhKPjloD6">第一部分</p>
     <h2 data-page-node-id="DYF9anZGCbDVZOFwlr0lIU">人类视角</h2>
     <div class="scene-art" id="brief1-art" data-page-node-id="EuEVn2XeEGAlihQtWHdmty"></div>
@@ -297,7 +301,7 @@
 
   <!-- 第二部分引导 -->
   <section class="screen" id="s-brief2" data-page-node-id="ynrFT1TyVg1RSI5eQ8ohRi">
-    <div class="lvl-row" id="pick-bird" style="display:none"></div>
+    <div class="lvl-row one-row" id="pick-bird" style="display:none"></div>
     <p class="kicker" data-page-node-id="CdlGbBwg6sRviHRCtlSqZ3">第二部分</p>
     <h2 data-page-node-id="PdvA5wZZlroGQcqKgD7EcJ">黑脸琵鹭视角</h2>
     <div class="scene-art" id="brief2-art" data-page-node-id="Wgoz1knLWwQ7z8d3GEBsXT"></div>
@@ -1115,6 +1119,7 @@ function renderDecision(){
 }
 function choose(i){
   const d = DECISIONS[S.q];
+  if(!d||!d.opts||!d.opts[i]) return;   /* 防御：题号越界时忽略点击 */
   S[S.round][S.q]=i;
   const o=d.opts[i];
   /* 第一幕：先回放「你做了这个选择」的小动画 */
@@ -1649,9 +1654,11 @@ function endWinter(){
    第四部分：结局
 ========================================================= */
 function calcEnding(){
-  const g1=S.r1.filter((v,i)=>DECISIONS[i].opts[v].w>0).length;
-  const g2=S.r2.filter((v,i)=>DECISIONS[i].opts[v].w>0).length;
-  const changed=S.r1.filter((v,i)=>v!==S.r2[i]).length;
+  /* 允许从中间关卡进入第二次：没答过的题（null）不算分、不算修改 */
+  const good=(arr,i)=>arr[i]!=null&&DECISIONS[i].opts[arr[i]].w>0;
+  const g1=S.r1.filter((v,i)=>good(S.r1,i)).length;
+  const g2=S.r2.filter((v,i)=>good(S.r2,i)).length;
+  const changed=S.r1.filter((v,i)=>S.r2[i]!=null&&v!==S.r2[i]).length;
   let key;
   if(g1===5) key='A';
   else if(g2===5) key='B';
@@ -1985,14 +1992,17 @@ function lvlChip(label,on,fn){
   b.className='lvl-chip'+(on?' on':''); b.textContent=label; b.onclick=fn;
   return b;
 }
-/* 人类视角：分「第一次 / 第二次」，各 5 关 */
+/* 人类视角：分「第一次 / 第二次」，各 5 关（轮次一行 + 关卡一行，避免横向滚动把轮次挤出去） */
 function renderHumanPick(){
   const el=$('pick-human'); el.style.display='flex';
-  el.innerHTML='<div class="lvl-tip">'+T('从哪一部分的哪一关开始？')+'</div>';
-  el.appendChild(lvlChip(T('第一次'), _hPick.round==='r1', ()=>{ _hPick={round:'r1',q:0}; renderHumanPick(); }));
-  el.appendChild(lvlChip(T('第二次'), _hPick.round==='r2', ()=>{ _hPick={round:'r2',q:0}; renderHumanPick(); }));
+  el.innerHTML='<div class="lvl-tip">'+T('从哪一部分的哪一关开始？')+'</div>'
+    +'<div class="lvl-row" style="margin-top:10px" id="pick-round"></div>'
+    +'<div class="lvl-row one-row" style="margin-top:8px" id="pick-levels"></div>';
+  const rr=$('pick-round'), rl=$('pick-levels');
+  rr.appendChild(lvlChip(T('第一次'), _hPick.round==='r1', ()=>{ _hPick={round:'r1',q:0}; renderHumanPick(); }));
+  rr.appendChild(lvlChip(T('第二次'), _hPick.round==='r2', ()=>{ _hPick={round:'r2',q:0}; renderHumanPick(); }));
   DECISIONS.forEach((d,i)=>{
-    el.appendChild(lvlChip(T('第'+(i+1)+'关')+' · '+T(d.title), _hPick.q===i, ()=>{ _hPick.q=i; renderHumanPick(); }));
+    rl.appendChild(lvlChip(T('第'+(i+1)+'关')+' · '+T(d.title), _hPick.q===i, ()=>{ _hPick.q=i; renderHumanPick(); }));
   });
 }
 function openHumanBrief(){ _fromHomeHuman=true; _hPick={round:'r1',q:0}; renderHumanPick(); show('s-brief1'); }
