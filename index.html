@@ -102,11 +102,22 @@
   .opts.one-row .opt .s{font-size:12px;line-height:1.5}
   .opts.one-row .opt .prev{font-size:11px;padding-top:6px}
   /* ============ 侧边栏导航：答过的环节可直达 ============ */
-  #sidenav{position:fixed;left:16px;top:50%;transform:translateY(-50%);z-index:60;
-    display:none;flex-direction:column;background:var(--paper);
-    border:1.5px solid var(--ink);padding:14px 12px;width:168px;
-    max-height:84vh;overflow:auto}
-  #sidenav.on{display:flex}
+  /* Chrome 式边缘抽屉：图标常驻左上角，鼠标贴近左缘自动弹出，触屏点击弹出 */
+  #sn-toggle{position:fixed;left:10px;top:10px;z-index:62;display:none;
+    border:1.5px solid var(--ink);background:var(--paper);width:38px;height:38px;
+    cursor:pointer;align-items:center;justify-content:center;padding:0;border-radius:4px}
+  #sn-toggle svg{width:18px;height:18px;display:block}
+  body.sn-live #sn-toggle{display:flex}
+  /* 左缘感应热区：鼠标碰到即弹出（仅支持悬停的设备生效） */
+  #sn-strip{position:fixed;left:0;top:0;width:20px;height:100vh;z-index:59;display:none}
+  body.sn-live #sn-strip{display:block}
+  @media (hover:none),(pointer:coarse){#sn-strip{display:none!important}}
+  #sidenav{position:fixed;left:0;top:0;bottom:0;z-index:60;width:212px;
+    display:flex;flex-direction:column;background:var(--paper);
+    border-right:1.5px solid var(--ink);padding:58px 14px 16px;
+    overflow:auto;transform:translateX(-103%);
+    transition:transform .25s ease;box-shadow:5px 0 22px rgba(47,47,44,.14)}
+  #sidenav.on{transform:translateX(0)}
   .sn-sec{font-size:10px;letter-spacing:.3em;color:var(--ink-soft);margin:10px 0 4px}
   .sn-sec:first-child{margin-top:0}
   .sn-item{border:none;background:none;font-family:inherit;cursor:pointer;text-align:left;
@@ -116,16 +127,6 @@
   .sn-item.cur{border-left-color:var(--ink);font-weight:700;background:rgba(60,90,90,.06)}
   .sn-item.lock{color:var(--ink-soft);opacity:.45;cursor:default}
   .sn-item .no{opacity:.6;margin-right:5px}
-  #sn-toggle{position:fixed;left:14px;bottom:14px;z-index:61;display:none;
-    border:1.5px solid var(--ink);background:var(--paper);width:40px;height:40px;
-    cursor:pointer;align-items:center;justify-content:center;padding:0}
-  #sn-toggle svg{width:18px;height:18px;display:block}
-  body.sn-live #sn-toggle{display:flex}
-  @media (max-width:1080px){
-    #sidenav{left:0;right:auto;top:0;bottom:0;transform:none;width:190px;
-      max-height:none;border-top:none;border-bottom:none;border-left:none;display:none}
-    #sidenav.on{display:flex;box-shadow:6px 0 24px rgba(47,47,44,.15)}
-  }
   /* 反应 */
   #d-react{display:none;width:100%;max-width:560px;text-align:center}
   #d-react.on{display:block;animation:fadein .7s ease both}
@@ -277,6 +278,7 @@
 <button id="lang-btn" aria-label="Switch language">EN</button>
 
 <!-- 侧边栏导航：答过的环节可直达（第一遍完整体验时不解锁） -->
+<div id="sn-strip" aria-hidden="true"></div>
 <button id="sn-toggle" aria-label="菜单"><svg viewBox="0 0 24 24" fill="none" stroke="#2f2f2c" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 <nav id="sidenav" aria-label="章节导航"></nav>
 
@@ -1803,7 +1805,8 @@ function drawCert(){
   ctx.fillText(T('理解了普通人的选择对野生动物的影响'), W/2, 578);
   ctx.fillText(T('学会了从其他生命的视角思考问题'), W/2, 626);
   ctx.fillStyle=soft; ctx.font='italic 26px '+serif;
-  ctx.fillText(LANGV==='en' ? ('\u201C'+T(ENDINGS[S._ending].comment)+'\u201D') : ('\u300C'+ENDINGS[S._ending].comment+'\u300D'), W/2, 700);
+  const _ed=ENDINGS[S._ending]||ENDINGS.A;
+  ctx.fillText(LANGV==='en' ? ('\u201C'+T(_ed.comment)+'\u201D') : ('\u300C'+_ed.comment+'\u300D'), W/2, 700);
   /* 简笔琵鹭（白身黑喙黄羽） */
   ctx.save(); ctx.translate(W/2, 780); ctx.lineCap='round';
   ctx.strokeStyle=ink; ctx.lineWidth=5;
@@ -2192,19 +2195,35 @@ function snJumpCert(){
   S.name=cert.name; S._ending=cert.ending; S.survived=cert.survived;
   drawCert(); show('s-cert');
 }
-const SN_SCREENS=['s-decision','s-event'];
+const SN_SCREENS=['s-decision','s-event','s-brief1','s-brief2','s-brief3','s-ending'];
 function updateSidenav(id){
   const nav=$('sidenav'); if(!nav) return;
-  const live = SN_SCREENS.includes(id) && !!(getCert()||getProg());
+  /* 走完全程（有证书）→ 所有界面常驻；只在体验中且有进度 → 体验界面可见 */
+  const cert=getCert();
+  const live = !!cert || ((!!(cert||getProg())) && SN_SCREENS.includes(id));
   document.body.classList.toggle('sn-live', live);
-  nav.classList.toggle('on', live && window.innerWidth>1080);
   if(live) renderSidenav();
 }
-$('sn-toggle').onclick=()=>{
+function snOpen(){ const nav=$('sidenav'); if(!nav||!document.body.classList.contains('sn-live')) return; nav.classList.add('on'); renderSidenav(); }
+function snClose(){ const nav=$('sidenav'); if(nav) nav.classList.remove('on'); }
+$('sn-toggle').onclick=e=>{
+  e.stopPropagation();
   const nav=$('sidenav');
-  nav.classList.toggle('on');
-  if(nav.classList.contains('on')) renderSidenav();
+  nav.classList.contains('on') ? snClose() : snOpen();
 };
+/* 电脑：鼠标贴近左缘热区 → 自动弹出；鼠标离开抽屉 → 自动收起 */
+(function(){
+  const strip=$('sn-strip'), nav=$('sidenav'); if(!strip||!nav) return;
+  let hoverOpened=false;
+  strip.addEventListener('mouseenter',()=>{ if(matchMedia('(hover:hover)').matches){ hoverOpened=true; snOpen(); } });
+  nav.addEventListener('mouseleave',()=>{ if(hoverOpened){ snClose(); hoverOpened=false; } });
+  /* 触屏：点抽屉外任意处收起 */
+  document.addEventListener('click',e=>{
+    const on=nav.classList.contains('on'); if(!on) return;
+    if(nav.contains(e.target)||e.target.closest('#sn-toggle')) return;
+    snClose();
+  });
+})();
 
 /* =========================================================
    管理面板：双击首页的太阳进入
