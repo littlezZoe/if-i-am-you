@@ -101,32 +101,61 @@
   .opts.one-row .opt .t{font-size:14.5px;line-height:1.4}
   .opts.one-row .opt .s{font-size:12px;line-height:1.5}
   .opts.one-row .opt .prev{font-size:11px;padding-top:6px}
-  /* ============ 侧边栏导航：答过的环节可直达 ============ */
-  /* Chrome 式边缘抽屉：图标常驻左上角，鼠标贴近左缘自动弹出，触屏点击弹出 */
-  #sn-toggle{position:fixed;left:10px;top:10px;z-index:62;display:none;
+  /* ============ 旅程目录：Chrome 式边缘抽屉 ============ */
+  /* 图标常驻左上角（所有玩家可见），鼠标贴近左缘自动弹出，触屏点击弹出 */
+  #sn-toggle{position:fixed;left:10px;top:10px;z-index:63;display:flex;
     border:1.5px solid var(--ink);background:var(--paper);width:38px;height:38px;
     cursor:pointer;align-items:center;justify-content:center;padding:0;border-radius:4px}
   #sn-toggle svg{width:18px;height:18px;display:block}
-  body.sn-live #sn-toggle{display:flex}
-  /* 左缘感应热区：鼠标碰到即弹出（仅支持悬停的设备生效） */
-  #sn-strip{position:fixed;left:0;top:0;width:20px;height:100vh;z-index:59;display:none}
-  body.sn-live #sn-strip{display:block}
+  #sn-strip{position:fixed;left:0;top:0;width:20px;height:100vh;z-index:59}
   @media (hover:none),(pointer:coarse){#sn-strip{display:none!important}}
-  #sidenav{position:fixed;left:0;top:0;bottom:0;z-index:60;width:212px;
+  #sn-backdrop{position:fixed;inset:0;z-index:59;background:rgba(40,44,38,.32);
+    opacity:0;pointer-events:none;transition:opacity .25s ease}
+  #sn-backdrop.on{opacity:1;pointer-events:auto}
+  #sidenav{position:fixed;left:0;top:0;bottom:0;z-index:64;width:248px;max-width:86vw;
     display:flex;flex-direction:column;background:var(--paper);
-    border-right:1.5px solid var(--ink);padding:58px 14px 16px;
-    overflow:auto;transform:translateX(-103%);
-    transition:transform .25s ease;box-shadow:5px 0 22px rgba(47,47,44,.14)}
+    border-right:1.5px solid var(--ink);
+    transform:translateX(-104%);transition:transform .25s ease;
+    box-shadow:6px 0 24px rgba(47,47,44,.16)}
   #sidenav.on{transform:translateX(0)}
-  .sn-sec{font-size:10px;letter-spacing:.3em;color:var(--ink-soft);margin:10px 0 4px}
-  .sn-sec:first-child{margin-top:0}
+  .sn-head{display:flex;align-items:center;justify-content:space-between;
+    padding:12px 12px 10px 16px;border-bottom:1px solid var(--line);flex:0 0 auto}
+  .sn-title{font-size:15px;font-weight:700;letter-spacing:.2em;color:var(--ink)}
+  .sn-close{width:28px;height:28px;border:1px solid var(--line);border-radius:50%;
+    background:none;color:var(--ink-soft);font-size:16px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;font-family:inherit;padding:0}
+  .sn-close:hover{border-color:var(--ink);color:var(--ink)}
+  .sn-prog{padding:11px 16px;border-bottom:1px dashed var(--line);flex:0 0 auto}
+  .sn-prog-row{display:flex;justify-content:space-between;font-size:11.5px;
+    color:var(--ink-soft);letter-spacing:.08em;margin-bottom:6px}
+  .sn-prog-bar{height:5px;background:var(--line);border-radius:999px;overflow:hidden}
+  .sn-prog-fill{height:100%;width:0%;background:var(--teal);border-radius:999px;transition:width .4s ease}
+  .sn-tip{font-size:11px;color:var(--ink-soft);margin-top:7px;line-height:1.6}
+  .sn-body{flex:1;overflow-y:auto;padding:8px 10px 20px}
+  .sn-sec{font-size:10.5px;letter-spacing:.3em;color:var(--teal);margin:12px 0 4px;font-weight:700}
+  .sn-sec:first-child{margin-top:2px}
   .sn-item{border:none;background:none;font-family:inherit;cursor:pointer;text-align:left;
-    font-size:12px;padding:5px 8px;color:var(--ink);letter-spacing:.03em;
-    border-left:2px solid transparent;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sn-item:hover:not(.lock){background:rgba(60,90,90,.07)}
-  .sn-item.cur{border-left-color:var(--ink);font-weight:700;background:rgba(60,90,90,.06)}
-  .sn-item.lock{color:var(--ink-soft);opacity:.45;cursor:default}
-  .sn-item .no{opacity:.6;margin-right:5px}
+    font-size:12.5px;padding:6px 8px;color:var(--ink);letter-spacing:.02em;
+    width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    display:flex;align-items:center;gap:7px;border-radius:8px}
+  .sn-item:hover:not(.lock){background:rgba(60,90,90,.08)}
+  .sn-item.cur{background:rgba(60,90,90,.12);font-weight:700}
+  .sn-item.lock{color:var(--ink-soft);opacity:.5;cursor:default}
+  .sn-ico{flex:0 0 16px;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:11px}
+  .sn-item.done .sn-ico{color:var(--teal);font-weight:700}
+  .sn-item.open .sn-ico{color:var(--teal)}
+  .sn-item.lock .sn-ico{color:var(--ink-soft)}
+  .sn-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .sn-badge{font-size:10px;color:var(--teal);flex:0 0 auto;letter-spacing:.1em}
+  /* 确认弹窗（替代浏览器原生 confirm） */
+  #modal-mask{position:fixed;inset:0;z-index:200;background:rgba(40,44,38,.42);
+    display:none;align-items:center;justify-content:center;padding:20px}
+  #modal-mask.open{display:flex}
+  .modal-box{width:100%;max-width:360px;background:var(--paper);border:1.5px solid var(--ink);
+    padding:24px 22px 18px;text-align:center;animation:fadein .25s ease both}
+  .modal-msg{font-size:15px;line-height:1.9;white-space:pre-line;color:var(--ink);margin-bottom:18px}
+  .modal-btns{display:flex;justify-content:center;gap:10px}
+  .modal-btns .btn{margin:0;padding:8px 24px;font-size:14px}
   /* 反应 */
   #d-react{display:none;width:100%;max-width:560px;text-align:center}
   #d-react.on{display:block;animation:fadein .7s ease both}
@@ -279,8 +308,9 @@
 
 <!-- 侧边栏导航：答过的环节可直达（第一遍完整体验时不解锁） -->
 <div id="sn-strip" aria-hidden="true"></div>
-<button id="sn-toggle" aria-label="菜单"><svg viewBox="0 0 24 24" fill="none" stroke="#2f2f2c" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-<nav id="sidenav" aria-label="章节导航"></nav>
+<button id="sn-toggle" aria-label="旅程目录"><svg viewBox="0 0 24 24" fill="none" stroke="#2f2f2c" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<div id="sn-backdrop"></div>
+<nav id="sidenav" aria-label="旅程目录"></nav>
 
 <div id="hud" data-page-node-id="Im5HgU2BLDGxUAcoaOCFdX">
   <div class="hud-box" data-page-node-id="Ek4fqE7nJ2M3BzNFotFtld"><span id="safety-icon" data-page-node-id="fCp35ngDwD8jLyRhharyBK">○</span><span id="safety-label" data-page-node-id="RLDSNoOJ5s1ql6SSkaKEGN">平静</span> 安全度</div>
@@ -435,6 +465,16 @@
   </section>
 
 </main>
+
+<div id="modal-mask" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-msg" id="modal-msg"></div>
+    <div class="modal-btns">
+      <button class="btn" id="modal-cancel">取消</button>
+      <button class="btn" id="modal-ok">确定</button>
+    </div>
+  </div>
+</div>
 
 <div id="toast" data-page-node-id="D5kBCZze43jwNGNhrpgnZR"></div>
 
@@ -2115,13 +2155,27 @@ $('btn-view-cert').onclick=()=>{
   drawCert();
   show('s-cert');
 };
+/* 自定义确认弹窗（替代浏览器原生 confirm，样式与全站一致） */
+function showConfirmModal(msg,onOk){
+  const mask=$('modal-mask');
+  $('modal-msg').textContent=msg;
+  $('modal-cancel').textContent=T('取消');
+  $('modal-ok').textContent=T('确定');
+  mask.classList.add('open');
+  const close=()=>{ mask.classList.remove('open'); };
+  $('modal-cancel').onclick=close;
+  $('modal-ok').onclick=()=>{ close(); if(onOk) onOk(); };
+  mask.onclick=e=>{ if(e.target===mask) close(); };
+}
 /* 重置记录：清除本机证书与进度存档（管理面板的记录列表不受影响） */
 $('btn-reset').onclick=()=>{
-  if(!confirm(T('确定重置吗？\n本机上的证书与进度存档将被清除，下次进入需重新输入姓名。'))) return;
-  try{ localStorage.removeItem('swb_cert'); localStorage.removeItem('swb_prog'); localStorage.removeItem('swb_wvis'); }catch(e){}
-  S.name=''; const ni=$('name-input'); if(ni) ni.value='';
-  toast(T('记录已重置'));
-  goHome();
+  showConfirmModal(T('确定重置吗？\n本机上的证书与进度存档将被清除，下次进入需重新输入姓名。'),()=>{
+    try{ localStorage.removeItem('swb_cert'); localStorage.removeItem('swb_prog'); localStorage.removeItem('swb_wvis'); localStorage.removeItem('swb_unlocked'); }catch(e){}
+    UNLOCKED={reached:{home:true},done:{}}; SN_ACTIVE='home';
+    S.name=''; const ni=$('name-input'); if(ni) ni.value='';
+    toast(T('记录已重置'));
+    goHome();
+  });
 };
 
 /* =========================================================
@@ -2130,18 +2184,41 @@ $('btn-reset').onclick=()=>{
 ========================================================= */
 function getWvis(){ try{ return parseInt(localStorage.getItem('swb_wvis'))||-1; }catch(e){ return -1; } }
 function setWvis(i){ try{ const c=getWvis(); if(i>c) localStorage.setItem('swb_wvis', String(Math.min(Math.max(i,0),4))); }catch(e){} }
-/* 该题是否答过：本次会话 / 证书 / 存档 任一来源有答案即算 */
-function snAns(round,i){
-  if(Array.isArray(S[round])&&S[round][i]!=null) return true;
+/* =========================================================
+   旅程目录：解锁状态独立保存（swb_unlocked）
+   第一遍必须完整走过；已答过 / 走过的环节立即解锁，可随时直达
+========================================================= */
+const SN_ALL_IDS=['home','r1_0','r1_1','r1_2','r1_3','r1_4','bird_0','bird_1','bird_2','bird_3','bird_4','r2_0','r2_1','r2_2','r2_3','r2_4','ending','cert'];
+let UNLOCKED={reached:{home:true},done:{}};
+let SN_ACTIVE='home';
+function loadUnlocked(){
+  try{
+    const raw=JSON.parse(localStorage.getItem('swb_unlocked')||'null');
+    if(raw&&raw.reached&&raw.done){ UNLOCKED=raw; UNLOCKED.reached.home=true; }
+  }catch(e){}
   const cert=getCert();
-  if(cert&&Array.isArray(cert[round])&&cert[round][i]!=null) return true;
+  if(cert) SN_ALL_IDS.forEach(id=>{ UNLOCKED.reached[id]=true; UNLOCKED.done[id]=true; });
   const p=getProg();
-  return !!(p&&Array.isArray(p[round])&&p[round][i]!=null);
+  if(p){
+    ['r1','r2'].forEach(round=>{
+      if(Array.isArray(p[round])) p[round].forEach((v,i)=>{ if(v!=null){ UNLOCKED.reached[round+'_'+i]=true; UNLOCKED.done[round+'_'+i]=true; } });
+    });
+    if(p.round==='r1'&&p.q!=null) UNLOCKED.reached['r1_'+Math.min(Math.max(p.q,0),4)]=true;
+    if(p.round==='winter'&&p.q!=null) for(let k=0;k<=Math.min(p.q,4);k++) UNLOCKED.reached['bird_'+k]=true;
+    if(p.round==='r2'&&p.q!=null) UNLOCKED.reached['r2_'+Math.min(Math.max(p.q,0),4)]=true;
+  }
 }
-function snUnlocked(round,i){
-  if(round==='winter') return getWvis()>=i || r1Done(getCert());
-  return snAns(round,i);
+function saveUnlocked(){ try{ localStorage.setItem('swb_unlocked',JSON.stringify(UNLOCKED)); }catch(e){} }
+function unlockStage(id,markDone){
+  if(!id) return;
+  UNLOCKED.reached[id]=true;
+  if(markDone) UNLOCKED.done[id]=true;
+  saveUnlocked();
+  const nav=$('sidenav');
+  if(nav&&nav.classList.contains('on')) renderSidenav();
 }
+function snIsOpen(id){ return !!UNLOCKED.reached[id]; }
+function snLockedToast(){ toast(T('请先完整走过前面的环节，解锁后即可直达')); }
 /* 跳转前补全答案：本次已答优先，缺的用证书 / 存档里的旧答案填 */
 function snFillAnswers(){
   const cert=getCert(), p=getProg();
@@ -2154,75 +2231,144 @@ function snFillAnswers(){
   });
   if(!S.name) S.name=(cert&&cert.name)||'';
 }
+const SN_LOCK_SVG='<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3.5" y="7.2" width="9" height="6.5" rx="1.4"/><path d="M5.5 7.2V5.3a2.5 2.5 0 0 1 5 0v1.9"/></svg>';
 function renderSidenav(){
   const nav=$('sidenav'); if(!nav) return;
-  const cert=getCert();
-  nav.innerHTML='';
-  const mkSec=l=>{ const d=document.createElement('div'); d.className='sn-sec'; d.textContent=T(l); nav.appendChild(d); };
-  const mkItem=(no,title,ok,cur,fn)=>{
+  const openCount=SN_ALL_IDS.filter(id=>UNLOCKED.reached[id]).length;
+  nav.innerHTML=
+    '<div class="sn-head"><div class="sn-title">'+T('旅程目录')+'</div><button class="sn-close" aria-label="关闭目录">×</button></div>'+
+    '<div class="sn-prog"><div class="sn-prog-row"><span>'+T('探索进度')+'</span><span>'+openCount+' / '+SN_ALL_IDS.length+'</span></div>'+
+    '<div class="sn-prog-bar"><div class="sn-prog-fill" style="width:'+Math.round(openCount/SN_ALL_IDS.length*100)+'%"></div></div>'+
+    '<div class="sn-tip">'+T('首遍需完整走过；已答过或走过的环节可随时直达切换')+'</div></div>'+
+    '<div class="sn-body"></div>';
+  const body=nav.querySelector('.sn-body');
+  nav.querySelector('.sn-close').onclick=snClose;
+  const mkSec=l=>{ const d=document.createElement('div'); d.className='sn-sec'; d.textContent=T(l); body.appendChild(d); };
+  const mkItem=(id,label,fn)=>{
+    const ok=snIsOpen(id), done=!!UNLOCKED.done[id], cur=SN_ACTIVE===id;
     const b=document.createElement('button');
-    b.className='sn-item'+(ok?'':' lock')+(cur?' cur':'');
-    b.innerHTML='<span class="no">'+no+'</span>'+T(title);
-    if(ok) b.onclick=fn;
-    nav.appendChild(b);
+    b.className='sn-item'+(ok?(done?' done':' open'):' lock')+(cur?' cur':'');
+    const ico=done?'✓':(ok?'●':SN_LOCK_SVG);
+    const badge=cur?'<span class="sn-badge">'+T('当前')+'</span>':(ok?'<span class="sn-badge">'+T('直达')+'</span>':'');
+    b.innerHTML='<span class="sn-ico">'+ico+'</span><span class="sn-label">'+T(label)+'</span>'+badge;
+    b.onclick=()=>{ if(!ok){ snLockedToast(); return; } snClose(); fn(); };
+    body.appendChild(b);
   };
-  mkSec('人类视角');
-  DECISIONS.forEach((d,i)=>mkItem('一'+(i+1), d.title, snUnlocked('r1',i), S.round==='r1'&&S.q===i, ()=>snJump('r1',i)));
-  mkSec('琵鹭旅程');
-  BIRD_LEVELS.forEach((t,i)=>mkItem('W'+(i+1), t, snUnlocked('winter',i), S.round==='winter'&&S.q===i, ()=>snJumpWinter(i)));
-  mkSec('反思选择');
-  DECISIONS.forEach((d,i)=>mkItem('二'+(i+1), d.title, snUnlocked('r2',i), S.round==='r2'&&S.q===i, ()=>snJump('r2',i)));
+  mkSec('概览');
+  mkItem('home','首页 / 简介',snJumpHome);
+  mkSec('人类视角 · 第一遍');
+  DECISIONS.forEach((d,i)=>mkItem('r1_'+i,(i+1)+'. '+d.title,()=>snJump('r1',i)));
+  mkSec('黑脸琵鹭视角');
+  BIRD_LEVELS.forEach((t,i)=>mkItem('bird_'+i,(i+1)+'. '+t,()=>snJumpWinter(i)));
+  mkSec('人类视角 · 反思');
+  DECISIONS.forEach((d,i)=>mkItem('r2_'+i,(i+1)+'. '+d.title,()=>snJump('r2',i)));
   mkSec('结局');
-  mkItem('★','证书', !!cert, false, snJumpCert);
+  mkItem('ending','结局',snJumpEnding);
+  mkItem('cert','证书',snJumpCert);
 }
 function snJump(round,q){
-  const cert=getCert(); if(!cert) return;
+  const id=round+'_'+Math.min(Math.max(q,0),4);
+  if(!snIsOpen(id)){ snLockedToast(); return; }
   snFillAnswers();
   resetProgress();
   S.round=round; S.q=Math.min(Math.max(q,0),4);
+  SN_ACTIVE=id;
   show('s-decision'); renderDecision();
 }
 function snJumpWinter(i){
-  const cert=getCert(); if(!r1Done(cert)) return;
+  const id='bird_'+Math.min(Math.max(i,0),4);
+  if(!snIsOpen(id)){ snLockedToast(); return; }
   snFillAnswers();
+  for(let k=0;k<5;k++) if(S.r1[k]==null) S.r1[k]=0;
   resetProgress();
   S._birdFrom=Math.min(Math.max(i,0),4);
   S.round='winter'; S.q=S._birdFrom;
+  SN_ACTIVE=id;
   winterStart();
+}
+function snJumpHome(){
+  SN_ACTIVE='home';
+  goHome();
+}
+function snJumpEnding(){
+  if(!snIsOpen('ending')){ snLockedToast(); return; }
+  snFillAnswers();
+  for(let k=0;k<5;k++){
+    if(S.r1[k]==null) S.r1[k]=0;
+    if(S.r2[k]==null) S.r2[k]=S.r1[k];
+  }
+  SN_ACTIVE='ending';
+  finishStory();
 }
 function snJumpCert(){
   const cert=getCert(); if(!cert) return;
   S.name=cert.name; S._ending=cert.ending; S.survived=cert.survived;
+  SN_ACTIVE='cert';
   drawCert(); show('s-cert');
 }
-const SN_SCREENS=['s-decision','s-event','s-brief1','s-brief2','s-brief3','s-ending'];
+/* 解锁触发：进入题目 / 答完题 / 走过琵鹭站点 / 完成结局时自动记录 */
+const _snRenderDecision=renderDecision;
+renderDecision=function(){
+  const navId=(S.round==='r2'?'r2_':'r1_')+Math.min(Math.max(S.q,0),4);
+  unlockStage(navId,false);
+  SN_ACTIVE=navId;
+  return _snRenderDecision.apply(this,arguments);
+};
+const _snChoose=choose;
+choose=function(i){
+  unlockStage((S.round==='r2'?'r2_':'r1_')+Math.min(Math.max(S.q,0),4),true);
+  return _snChoose.apply(this,arguments);
+};
+const _snSetJourney=setJourney;
+setJourney=function(i,dead){
+  if(i>=0&&i<=4){ unlockStage('bird_'+i,true); SN_ACTIVE='bird_'+i; }
+  return _snSetJourney.apply(this,arguments);
+};
+const _snFinishStory=finishStory;
+finishStory=function(){
+  SN_ALL_IDS.forEach(id=>{ UNLOCKED.reached[id]=true; UNLOCKED.done[id]=true; });
+  saveUnlocked();
+  SN_ACTIVE='ending';
+  return _snFinishStory.apply(this,arguments);
+};
+const _snGoHome=goHome;
+goHome=function(){
+  SN_ACTIVE='home';
+  return _snGoHome.apply(this,arguments);
+};
 function updateSidenav(id){
   const nav=$('sidenav'); if(!nav) return;
-  /* 走完全程（有证书）→ 所有界面常驻；只在体验中且有进度 → 体验界面可见 */
-  const cert=getCert();
-  const live = !!cert || ((!!(cert||getProg())) && SN_SCREENS.includes(id));
-  document.body.classList.toggle('sn-live', live);
-  if(live) renderSidenav();
+  let navId=null;
+  if(id==='s-home'||id==='s-intro') navId='home';
+  else if(id==='s-decision') navId=(S.round==='r2'?'r2_':'r1_')+Math.min(Math.max(S.q,0),4);
+  else if(id==='s-event') navId='bird_'+Math.min(Math.max(S.q,0),4);
+  else if(id==='s-ending') navId='ending';
+  else if(id==='s-cert') navId='cert';
+  if(navId) SN_ACTIVE=navId;
+  if(nav.classList.contains('on')) renderSidenav();
 }
-function snOpen(){ const nav=$('sidenav'); if(!nav||!document.body.classList.contains('sn-live')) return; nav.classList.add('on'); renderSidenav(); }
-function snClose(){ const nav=$('sidenav'); if(nav) nav.classList.remove('on'); }
+function snOpen(){
+  const nav=$('sidenav'); if(!nav) return;
+  renderSidenav();
+  nav.classList.add('on');
+  const bd=$('sn-backdrop'); if(bd) bd.classList.add('on');
+}
+function snClose(){
+  const nav=$('sidenav'); if(nav) nav.classList.remove('on');
+  const bd=$('sn-backdrop'); if(bd) bd.classList.remove('on');
+}
 $('sn-toggle').onclick=e=>{
   e.stopPropagation();
-  const nav=$('sidenav');
-  nav.classList.contains('on') ? snClose() : snOpen();
+  $('sidenav').classList.contains('on') ? snClose() : snOpen();
 };
+$('sn-backdrop').onclick=snClose;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') snClose(); });
 /* 电脑：鼠标贴近左缘热区 → 自动弹出；鼠标离开抽屉 → 自动收起 */
 (function(){
   const strip=$('sn-strip'), nav=$('sidenav'); if(!strip||!nav) return;
   let hoverOpened=false;
   strip.addEventListener('mouseenter',()=>{ if(matchMedia('(hover:hover)').matches){ hoverOpened=true; snOpen(); } });
   nav.addEventListener('mouseleave',()=>{ if(hoverOpened){ snClose(); hoverOpened=false; } });
-  /* 触屏：点抽屉外任意处收起 */
-  document.addEventListener('click',e=>{
-    const on=nav.classList.contains('on'); if(!on) return;
-    if(nav.contains(e.target)||e.target.closest('#sn-toggle')) return;
-    snClose();
-  });
 })();
 
 /* =========================================================
@@ -2319,17 +2465,18 @@ function renderAdminTable(){
   wrap.onclick=e=>{
     const b=e.target.closest && e.target.closest('[data-del]');
     if(!b) return;
-    if(!confirm(T('确定删除这条记录吗？只删除管理员列表里的记录，不影响玩家本人。'))) return;
-    try{
-      const list=JSON.parse(localStorage.getItem('swb_users')||'[]');
-      if(Array.isArray(list)){
-        list.splice(+b.dataset.del,1);
-        localStorage.setItem('swb_users',JSON.stringify(list));
-        cloudPutList(list);
-      }
-    }catch(err){}
-    toast(T('已删除该记录'));
-    renderAdminTable();
+    showConfirmModal(T('确定删除这条记录吗？只删除管理员列表里的记录，不影响玩家本人。'),()=>{
+      try{
+        const list=JSON.parse(localStorage.getItem('swb_users')||'[]');
+        if(Array.isArray(list)){
+          list.splice(+b.dataset.del,1);
+          localStorage.setItem('swb_users',JSON.stringify(list));
+          cloudPutList(list);
+        }
+      }catch(err){}
+      toast(T('已删除该记录'));
+      renderAdminTable();
+    });
   };
 }
 
@@ -2518,6 +2665,25 @@ Object.assign(EN_DICT,{
   "那些事，都真实发生过。":"these things really happened."
 });
 const EN_KEYS=Object.keys(EN_DICT).sort((a,b)=>b.length-a.length);
+/* 旅程目录词条（目录模块在 EN_KEYS 计算之后追加，需重建排序表） */
+Object.assign(EN_DICT,{
+  "旅程目录":"Journey Menu",
+  "探索进度":"Progress",
+  "首遍需完整走过；已答过或走过的环节可随时直达切换":"Complete each step once to unlock; jump back to any completed step anytime.",
+  "概览":"Overview",
+  "首页 / 简介":"Home / Intro",
+  "人类视角 · 第一遍":"Human Perspective · First Pass",
+  "人类视角 · 反思":"Human Perspective · Reflected",
+  "黑脸琵鹭视角":"A Spoonbill's Perspective",
+  "证书":"Certificate",
+  "当前":"Here",
+  "直达":"Jump",
+  "请先完整走过前面的环节，解锁后即可直达":"Complete earlier steps first to unlock direct jump",
+  "取消":"Cancel",
+  "确定":"Confirm"
+});
+EN_KEYS.length=0;
+Object.keys(EN_DICT).sort((a,b)=>b.length-a.length).forEach(k=>EN_KEYS.push(k));
 const T=s=>(LANGV==='en'&&EN_DICT[s])?EN_DICT[s]:s;
 const _hasZH=s=>/[\u4e00-\u9fff]/.test(s);
 function _trLine(l){
@@ -2559,6 +2725,8 @@ $('lang-btn').onclick=()=>{
 };
 
 /* 启动 */
+loadUnlocked();
+renderSidenav();
 goHome();
 if(LANGV==='en') applyLangUI();
 </script>
