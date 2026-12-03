@@ -176,7 +176,7 @@
   /* ============ HUD ============ */
   #hud{position:fixed;top:0;left:0;right:0;z-index:50;display:none;
     justify-content:space-between;align-items:flex-start;
-    padding:14px 20px;pointer-events:none}
+    padding:14px 20px 14px 64px;pointer-events:none}   /* 左侧 64px 留给目录按钮 */
   #hud.on{display:flex}
   .hud-box{background:var(--paper);border:1.5px solid var(--ink);
     padding:8px 14px;font-size:13px;letter-spacing:.1em;white-space:nowrap}
@@ -1431,8 +1431,9 @@ function stopEvTap(){
 }
 
 /* —— 选择环节：琵鹭自己做决定 —— */
-function choiceView(lines, options){
+function choiceView(lines, options, qArt){
   stopEvTap();
+  if(qArt) setArt('event-art',qArt);   /* 出题时就有插图，别留空白舞台 */
   $('event-lines').innerHTML = lines;
   $('event-extra').innerHTML='';
   const act=$('event-actions'); act.innerHTML='';
@@ -1522,6 +1523,7 @@ function winterStart(){
 /* 夜栖地选择 */
 function roostChoice(){
   choiceView(`天快黑了，工地还没有停。\n今晚，睡在哪里？`,[
+
     {t:"飞去远处安静的滩涂", s:"要多飞一段夜路，但那里没有人",
       fn:()=>{ hpDelta(-5); safetyDelta(12);
         return {art:'safeRoost', line:`你摸黑飞了很远，终于落在一片安静的水面。\n翅膀很酸，但至少，没有人声。\n<span class="fx">体力 -5 ｜ 安全度上升</span>`}; }},
@@ -1531,7 +1533,7 @@ function roostChoice(){
     {t:"挤进附近的芦苇丛", s:"离工地最近，整夜都是轰鸣",
       fn:()=>{ hpDelta(-8); safetyDelta(-10);
         return {art:'nightSil', line:`芦苇丛整夜都在震动。\n你一次次惊醒，天亮时疲惫不堪。\n<span class="fx bad">体力 -8 ｜ 安全度大幅下降</span>`}; }}
-  ]);
+  ], 'lostRoost');
 }
 
 /* 觅食地点选择 */
@@ -1563,7 +1565,7 @@ function forageChoice(){
           line: wq<=-2
             ? `排水口的水面上浮着一层油花。\n你扫了半天，只捞起一些碎屑。\n<span class="fx bad">开始觅食 ｜ 安全度下降</span>`
             : `水流带来了不少碎屑，小鱼在附近打转。\n但这里没有遮掩，你得多留神。\n<span class="fx">开始觅食 ｜ 安全度下降</span>`}; }}
-  ]);
+  ], 'forageClean');
 }
 
 /* 觅食小游戏：不停点击觅食，直到吃饱（不显示目标与进度） */
@@ -1698,7 +1700,7 @@ function coldChoice(){
     {t:"和同伴挤在一起取暖", s:"大家靠在一起，风就小了",
       fn:()=>{ hpDelta(-3); safetyDelta(5);
         return {art:'storm', line:`十几只琵鹭挤在背风的泥滩上。\n彼此的体温，撑过了最冷的时刻。\n<span class="fx bad">体力 -3 ｜ 安全度上升</span>`}; }}
-  ]);
+  ], 'storm');
 }
 
 /* 遇难 */
