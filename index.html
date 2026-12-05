@@ -101,8 +101,8 @@
   .opts.one-row .opt .t{font-size:14.5px;line-height:1.4}
   .opts.one-row .opt .s{font-size:12px;line-height:1.5}
   .opts.one-row .opt .prev{font-size:11px;padding-top:6px}
-  /* 电脑 / iPad：选项卡片放大、贴近屏幕底部边缘（手机不受影响） */
-  @media (hover:hover) and (min-height:600px), (pointer:coarse) and (min-width:768px) and (min-height:600px){
+  /* 电脑 / iPad 横屏：选项卡片放大、贴近屏幕底部边缘（手机和 iPad 竖屏不受影响） */
+  @media (hover:hover) and (min-height:600px), (pointer:coarse) and (min-width:768px) and (orientation:landscape) and (min-height:600px){
     #s-decision{padding-bottom:14px;min-height:100vh;max-width:1020px;
       justify-content:space-between}   /* 剩余空间均摊到各段之间，不堆在图片和选项中间 */
     .opts.one-row{max-width:980px;gap:16px;margin-top:0;padding-top:14px}
@@ -119,6 +119,18 @@
       #d-stage{max-width:min(780px,64vh)}
       .decision-desc{font-size:19px}
     }
+  }
+  /* iPad 竖屏：改用手机的卡片格式，排成两行 */
+  @media (pointer:coarse) and (min-width:768px) and (orientation:portrait){
+    #s-decision{padding-bottom:0}
+    .hint2{margin-top:12px;padding-top:10px;font-size:13px}
+    .opts.one-row{max-width:640px;gap:16px;margin-top:18px}
+    .opts.one-row .opt{flex:0 0 calc(50% - 9px);padding:14px 14px;gap:8px}
+    .opts.one-row .opt svg{max-height:120px;width:100%;max-width:100%;margin:0 auto}
+    .opts.one-row .opt .t{font-size:16px}
+    .opts.one-row .opt .s{font-size:13px;line-height:1.5}
+    .opts.one-row .opt .prev{font-size:12px;padding-top:6px}
+    #d-stage{max-width:min(400px,40vh)}
   }
   /* ============ 侧边栏导航：答过的环节可直达 ============ */
   /* Chrome 式边缘抽屉：图标常驻左上角，鼠标贴近左缘自动弹出，触屏点击弹出 */
