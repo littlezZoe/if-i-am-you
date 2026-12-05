@@ -103,16 +103,20 @@
   .opts.one-row .opt .prev{font-size:11px;padding-top:6px}
   /* 电脑 / iPad 横屏：选项卡片放大、贴近屏幕底部边缘（手机和 iPad 竖屏不受影响） */
   @media (hover:hover) and (min-height:600px), (pointer:coarse) and (min-width:768px) and (orientation:landscape) and (min-height:600px){
-    #s-decision{padding-bottom:14px;min-height:100vh;max-width:1020px;
+    #s-decision{padding-bottom:4px;min-height:100vh;max-width:1020px;
       justify-content:space-between}   /* 剩余空间均摊到各段之间，不堆在图片和选项中间 */
-    .opts.one-row{max-width:980px;gap:16px;margin-top:0;padding-top:14px}
-    .opts.one-row .opt{padding:14px 14px 16px;gap:8px}
-    .opts.one-row .opt svg{max-height:clamp(72px,13vh,120px)}
-    .opts.one-row .opt .t{font-size:16px}
-    .opts.one-row .opt .s{font-size:13px}
+    .opts.one-row{max-width:980px;gap:16px;margin-top:0;padding-top:8px}
+    /* 整张卡片正方形：插图占满上部，文字在底部 */
+    .opts.one-row .opt{aspect-ratio:1/1;padding:14px 14px 12px;gap:6px;
+      max-width:min(360px,28vh);overflow:hidden}
+    .opts.one-row .opt svg{flex:1 1 0;min-height:0;width:100%;height:100%;
+      max-height:none;margin:0 auto}
+    .opts.one-row .opt .t{font-size:16px;line-height:1.3}
+    .opts.one-row .opt .s{font-size:12.5px;line-height:1.4}
     .opts.one-row .opt .prev{font-size:11.5px;padding-top:8px}
-    /* 场景插图放大吃掉纵向空间；偏矮屏幕（iPad 横屏）按高度收 */
-    #d-stage{max-width:min(660px,60vh)}
+    #d-hint.hint2{margin-top:10px;padding-top:8px;font-size:13px;line-height:1.5}
+    /* 场景插图按视口高度自适应；特别高的屏幕再放大一档 */
+    #d-stage{max-width:min(660px,42vh)}
     .decision-desc{font-size:18px;max-width:640px}
     /* 特别高的屏幕（iPad 竖屏等）：插图再放大一档 */
     @media (min-height:1000px){
@@ -123,7 +127,7 @@
   /* iPad 竖屏：改用手机的卡片格式，排成两行 */
   @media (pointer:coarse) and (min-width:768px) and (orientation:portrait){
     #s-decision{padding-bottom:0}
-    .hint2{margin-top:12px;padding-top:10px;font-size:13px}
+    #d-hint.hint2{margin-top:12px;padding-top:10px;font-size:13px;line-height:1.5}
     .opts.one-row{max-width:640px;gap:16px;margin-top:18px}
     .opts.one-row .opt{flex:0 0 calc(50% - 9px);padding:14px 14px;gap:8px}
     .opts.one-row .opt svg{max-height:120px;width:100%;max-width:100%;margin:0 auto}
