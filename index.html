@@ -101,6 +101,43 @@
   .opts.one-row .opt .t{font-size:14.5px;line-height:1.4}
   .opts.one-row .opt .s{font-size:12px;line-height:1.5}
   .opts.one-row .opt .prev{font-size:11px;padding-top:6px}
+  /* 电脑 / iPad 横屏：选项卡片放大、贴近屏幕底部边缘（手机和 iPad 竖屏不受影响） */
+  @media (hover:hover) and (min-height:600px), (pointer:coarse) and (min-width:768px) and (orientation:landscape) and (min-height:600px){
+    #s-decision{padding-bottom:clamp(12px,3.5vh,34px);min-height:100vh;max-width:1020px;
+      justify-content:space-between}   /* 剩余空间均摊到各段之间，不堆在图片和选项中间 */
+    /* 选完选项后的反应页：内容少，改居中紧凑，别把空隙撑满整屏 */
+    #s-decision.reacting{justify-content:center;gap:16px}
+    .opts.one-row{max-width:980px;gap:16px;margin-top:0;padding-top:8px}
+    /* 整张卡片正方形：插图占满上部，文字在底部 */
+    .opts.one-row .opt{aspect-ratio:1/1;padding:14px 14px 12px;gap:6px;
+      max-width:min(360px,28vh);overflow:hidden}
+    .opts.one-row .opt svg{flex:1 1 0;min-height:0;width:100%;height:100%;
+      max-height:none;margin:0 auto}
+    .opts.one-row .opt .t{font-size:16px;line-height:1.3}
+    .opts.one-row .opt .s{font-size:12.5px;line-height:1.4}
+    .opts.one-row .opt .prev{font-size:11.5px;padding-top:8px}
+    #d-hint.hint2{margin-top:10px;padding-top:8px;font-size:13px;line-height:1.5}
+    /* 场景插图按视口高度自适应；特别高的屏幕再放大一档 */
+    #d-stage{max-width:min(660px,60vh)}
+    .decision-desc{font-size:18px;max-width:640px}
+    /* 特别高的屏幕（iPad 竖屏等）：插图再放大一档 */
+    @media (min-height:1000px){
+      #d-stage{max-width:min(780px,64vh)}
+      .decision-desc{font-size:19px}
+    }
+  }
+  /* iPad 竖屏：改用手机的卡片格式，排成两行 */
+  @media (pointer:coarse) and (min-width:768px) and (orientation:portrait){
+    #s-decision{padding-bottom:0}
+    #d-hint.hint2{margin-top:12px;padding-top:10px;font-size:13px;line-height:1.5}
+    .opts.one-row{max-width:640px;gap:16px;margin-top:18px}
+    .opts.one-row .opt{flex:0 0 calc(50% - 9px);padding:14px 14px;gap:8px}
+    .opts.one-row .opt svg{max-height:120px;width:100%;max-width:100%;margin:0 auto}
+    .opts.one-row .opt .t{font-size:16px}
+    .opts.one-row .opt .s{font-size:13px;line-height:1.5}
+    .opts.one-row .opt .prev{font-size:12px;padding-top:6px}
+    #d-stage{max-width:min(400px,40vh)}
+  }
   /* ============ 侧边栏导航：答过的环节可直达 ============ */
   /* Chrome 式边缘抽屉：图标常驻左上角，鼠标贴近左缘自动弹出，触屏点击弹出 */
   #sn-toggle{position:fixed;left:10px;top:10px;z-index:62;display:none;
@@ -1149,6 +1186,7 @@ function renderDecision(){
   S._phase=null;
   $('d-opts').style.display='';
   $('d-desc').style.display='';
+  $('s-decision').classList.remove('reacting');
   clearTimeout(reactTimer);
   document.removeEventListener('pointerdown',tapNext);
   $('d-react-tap').classList.remove('on');
@@ -1186,6 +1224,7 @@ function choose(i){
   /* 第一幕：先回放「你做了这个选择」的小动画 */
   $('d-opts').style.display='none';
   $('d-desc').style.display='none';
+  $('s-decision').classList.add('reacting');
   clearTimeout(reactTimer);
   document.removeEventListener('pointerdown',tapNext);
   document.removeEventListener('pointerdown',advanceChoice);
