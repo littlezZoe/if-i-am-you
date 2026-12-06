@@ -96,8 +96,16 @@
   /* 三选项：一行排开，不换行不滚动 */
   #s-decision{max-width:880px}
   .opts.one-row{max-width:840px;gap:14px;margin-top:10px}
-  .opts.one-row .opt{flex:1 1 0;min-width:0;padding:10px 10px;gap:6px}
+  .opts.one-row .opt{flex:0 0 calc(50% - 9px);min-width:0;padding:10px 10px;gap:6px}
+  /* 手机：4 个选项排 2×2；3 个选项上二下一，最后一个居中 */
+  .opts.one-row .opt:last-child:nth-child(odd){margin-left:auto;margin-right:auto}
   .opts.one-row .opt svg{display:block;width:100%;height:auto;max-height:82px;max-width:100%;margin:0 auto}
+  /* 手机：卡片两行比一行高，收紧决策页留白和插图，避免滚动 */
+  @media (max-width:767px){
+    #s-decision{padding-top:30px;padding-bottom:44px}
+    #s-decision .decision-desc{margin:14px 0 6px}
+    .opts.one-row .opt svg{max-height:64px}
+  }
   .opts.one-row .opt .t{font-size:14.5px;line-height:1.4}
   .opts.one-row .opt .s{font-size:12px;line-height:1.5}
   .opts.one-row .opt .prev{font-size:11px;padding-top:6px}
@@ -108,8 +116,8 @@
     /* 选完选项后的反应页：内容少，改居中紧凑，别把空隙撑满整屏 */
     #s-decision.reacting{justify-content:center;gap:16px}
     .opts.one-row{max-width:980px;gap:16px;margin-top:0;padding-top:8px}
-    /* 整张卡片正方形：插图占满上部，文字在底部 */
-    .opts.one-row .opt{aspect-ratio:1/1;padding:14px 14px 12px;gap:6px;
+    /* 电脑覆盖手机的 2×2 排布：仍然一行排开 */
+    .opts.one-row .opt{flex:1 1 0;aspect-ratio:1/1;padding:14px 14px 12px;gap:6px;
       max-width:min(360px,28vh);overflow:hidden}
     .opts.one-row .opt svg{flex:1 1 0;min-height:0;width:100%;height:100%;
       max-height:none;margin:0 auto}
