@@ -103,7 +103,7 @@
   .opts.one-row .opt .prev{font-size:11px;padding-top:6px}
   /* 电脑 / iPad 横屏：选项卡片放大、贴近屏幕底部边缘（手机和 iPad 竖屏不受影响） */
   @media (hover:hover) and (min-height:600px), (pointer:coarse) and (min-width:768px) and (orientation:landscape) and (min-height:600px){
-    #s-decision{padding-bottom:4px;min-height:100vh;max-width:1020px;
+    #s-decision{padding-bottom:clamp(12px,3.5vh,34px);min-height:100vh;max-width:1020px;
       justify-content:space-between}   /* 剩余空间均摊到各段之间，不堆在图片和选项中间 */
     .opts.one-row{max-width:980px;gap:16px;margin-top:0;padding-top:8px}
     /* 整张卡片正方形：插图占满上部，文字在底部 */
