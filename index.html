@@ -119,6 +119,9 @@
     /* 电脑覆盖手机的 2×2 排布：仍然一行排开 */
     .opts.one-row .opt{flex:1 1 0;aspect-ratio:1/1;padding:14px 14px 12px;gap:6px;
       max-width:min(360px,28vh);overflow:hidden}
+    /* 宽屏一行排开时，关掉手机端「最后一个居中」的 auto margin，
+       否则富余空间全被它吸走，在它左边顶出一个大洞 */
+    .opts.one-row .opt:last-child:nth-child(odd){margin-left:0;margin-right:0}
     .opts.one-row .opt svg{flex:1 1 0;min-height:0;width:100%;height:100%;
       max-height:none;margin:0 auto}
     .opts.one-row .opt .t{font-size:16px;line-height:1.3}

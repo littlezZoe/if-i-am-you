@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh" data-page-node-id="FsYHouly3C3UgRtbNBWYVL">
+<head data-page-node-id="GIKVRsdVCYge2BvXeN2A7R">
+<meta charset="utf-8" data-page-node-id="mLXkvvKE1q5sn3kkWHOCKF">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="6Yabn6fhhU2w6GNRoT2Qpv">
+<title>创建云端数据空间 · 如果我是你</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:-apple-system,'PingFang SC',sans-serif;background:#f4f1ea;color:#2b2b26}
+  .box{max-width:560px;width:92%;background:#fffdf8;border:1.5px solid #b8b2a0;border-radius:10px;padding:34px 30px;text-align:center}
+  h1{font-size:20px;margin:0 0 8px;letter-spacing:.08em}
+  p{font-size:14px;color:#6b675c;line-height:1.7;margin:6px 0}
+  button{margin:18px 0 6px;padding:12px 34px;font-size:16px;letter-spacing:.2em;border:1.5px solid #2b2b26;background:#2b2b26;color:#fffdf8;border-radius:8px;cursor:pointer}
+  button:hover{opacity:.85}
+  #out{margin-top:16px;font-size:14px;line-height:1.8;text-align:left;word-break:break-all}
+  .ok{background:#eef4ec;border:1px solid #7ba05b;border-radius:8px;padding:14px 16px}
+  .id{font-size:22px;font-weight:700;letter-spacing:.05em;color:#2f5d31}
+  .copy{font-size:13px;padding:6px 14px;margin-left:10px;background:#fffdf8;color:#2b2b26;border:1px solid #2b2b26}
+  .bad{background:#f8eeee;border:1px solid #b05b5b;border-radius:8px;padding:14px 16px}
+  small{color:#8a8578}
+</style>
+</head>
+<body data-page-node-id="eB6epU1fGJRJqt14iJowdZ">
+<div class="box" data-page-node-id="Sn7CQMH2S0mARGX0j53qvy">
+  <h1 data-page-node-id="jEcWxR01zpHLfgSvubESMN">创建云端数据空间</h1>
+  <p data-page-node-id="xRaXH6ugTTIAvsvgJ1XSco">给《如果我是你》游戏建一个云端记录存储。<br data-page-node-id="xBj3BAXdUYoX0mKlaCpJLw">点下面的按钮就行，全程不用注册、不用登录。</p>
+  <button id="go" data-page-node-id="LwteZGdLKzVTQ4ERlFFbyb">一键创建</button>
+  <div id="out" data-page-node-id="7ENGeRfBWMvuDeQHNV3ho0"></div>
+  <p data-page-node-id="tQPu53hhQS8DRNODhhLJBk"><small data-page-node-id="dEsyNl6CwQMoHW4MYykE3f">创建成功后，把生成的代码发给小Q，剩下的它会搞定。</small></p>
+</div>
+<script>
+const out=document.getElementById('out');
+const log=(html)=>out.innerHTML+=html+'<br>';
+
+document.getElementById('go').onclick=async()=>{
+  out.innerHTML='<p>正在创建，请稍等…</p>';
+  try{
+    // 1. 创建
+    const r=await fetch('https://jsonblob.com/api/jsonBlob',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:'[]'});
+    if(!r.ok) throw new Error('创建失败 HTTP '+r.status);
+    let id=r.headers.get('Location')||r.headers.get('X-jsonblob')||'';
+    id=(id.match(/(\d+)\s*$/)||[])[1]||'';
+    if(!id) throw new Error('拿不到存储编号（响应头缺 Location）');
+    // 2. 验证可写
+    const w=await fetch('https://jsonblob.com/api/jsonBlob/'+id,{
+      method:'PUT',headers:{'Content-Type':'application/json'},body:'[]'});
+    if(!w.ok) throw new Error('写入测试失败 HTTP '+w.status);
+    // 3. 验证可读
+    const g=await fetch('https://jsonblob.com/api/jsonBlob/'+id,{cache:'no-store'});
+    if(!g.ok) throw new Error('读取测试失败 HTTP '+g.status);
+    out.innerHTML='<div class="ok">✅ 创建成功！你的存储代码是：<br>'+
+      '<span class="id">'+id+'</span>'+
+      '<button class="copy" onclick="navigator.clipboard.writeText(\''+id+'\');this.textContent=\'已复制\'">复制</button><br>'+
+      '<small>把这个数字发给小Q就行。</small></div>';
+  }catch(e){
+    out.innerHTML='<div class="bad">❌ '+e.message+'<br><small>可能是当前网络访问不了存储服务，换个网络（比如换手机热点）再试一次，或把这句话截图发给小Q。</small></div>';
+  }
+};
+</script>
+</body>
+</html>
