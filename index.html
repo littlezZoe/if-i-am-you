@@ -105,10 +105,12 @@
     #s-decision{padding-top:30px;padding-bottom:44px}
     #s-decision .decision-desc{margin:14px 0 6px}
     .opts.one-row .opt svg{max-height:64px}
-    /* 手机屏窄：「旅程目录」标签放不下，只留三横线图标；长眉标收紧并避开按钮 */
+    /* 手机屏窄：「旅程目录」标签放不下，只留三横线图标；长眉标收紧即可避开图标，保持居中 */
     #sn-toggle{padding:0 11px;gap:0}
     #sn-toggle .sn-t{display:none}
-    #d-kicker{font-size:12px;letter-spacing:.28em;text-indent:.28em;padding-left:46px}
+    #d-kicker{font-size:12px;letter-spacing:.28em;text-indent:.28em}
+    /* 事件页（冬季出发等）：手机上内容整体垂直居中，别堆在顶部留一大片空白 */
+    #s-event{min-height:100vh;justify-content:center;padding-bottom:64px}
   }
   .opts.one-row .opt .t{font-size:14.5px;line-height:1.4}
   .opts.one-row .opt .s{font-size:12px;line-height:1.5}
