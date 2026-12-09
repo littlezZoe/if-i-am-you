@@ -738,15 +738,20 @@ function mangrove(x, y, s){ return `
    插画库
 ========================================================= */
 const ART = {
-  intro(){ return `<svg viewBox="0 0 400 220">
-    <rect x="0" y="0" width="400" height="140" fill="${C.sky}"/>
-    <circle cx="330" cy="40" r="20" fill="#f4e3b8"/>
-    ${waterBand(140, C.water)}
-    ${mangrove(30,150,1.1)} ${mangrove(300,152,0.9)}
-    ${birdsDistant()}
+  /* 首页/简介：viewBox 顶部加透明带（翅膀尖扇上去时在画布内冒出，绕开 Safari 对圆角 SVG 强制裁切的怪癖）；
+     背景单独用内部圆角 clipPath 裁圆角，飞鸟放在裁切组外不受影响 */
+  intro(sfx=''){ return `<svg viewBox="0 -14 400 234">
+    <defs><clipPath id="rr-bg${sfx}"><rect x="0" y="0" width="400" height="220" rx="14"/></clipPath></defs>
+    <g clip-path="url(#rr-bg${sfx})">
+      <rect x="0" y="0" width="400" height="140" fill="${C.sky}"/>
+      <circle cx="330" cy="40" r="20" fill="#f4e3b8"/>
+      ${waterBand(140, C.water)}
+      ${mangrove(30,150,1.1)} ${mangrove(300,152,0.9)}
+      ${birdsDistant()}
+    </g>
     <g transform="translate(-20,-26)"><g class="drift">${birdFlying()}</g></g>
   </svg>`;},
-  home(){ return this.intro(); },
+  home(){ return this.intro('_h'); },
   brief1(){ return `<svg viewBox="0 0 400 220">
     <rect x="0" y="0" width="400" height="150" fill="#eef2ea"/>
     <rect x="0" y="150" width="400" height="70" fill="${C.mud}"/>
