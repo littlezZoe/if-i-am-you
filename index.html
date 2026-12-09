@@ -208,7 +208,8 @@
   /* ============ HUD ============ */
   #hud{position:fixed;top:0;left:0;right:0;z-index:50;display:none;
     justify-content:space-between;align-items:flex-start;
-    padding:14px 20px 14px 64px;pointer-events:none}   /* 左侧 64px 留给目录按钮 */
+    padding:14px 20px 14px 64px;pointer-events:none}   /* 左侧 64px 留给目录按钮（手机只显示图标） */
+  @media (min-width:768px){#hud{padding-left:142px}}   /* 电脑端目录按钮带「旅程目录」文字，更宽 */
   #hud.on{display:flex}
   .hud-box{background:var(--paper);border:1.5px solid var(--ink);
     padding:8px 14px;font-size:13px;letter-spacing:.1em;white-space:nowrap}
