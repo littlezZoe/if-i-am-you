@@ -23,15 +23,15 @@
     line-height:1.9;
     overflow-x:hidden;
   }
-  /* 英文模式：改用西文衬线字体（Palatino 系），并收紧中文排版的大字距 */
+  /* 英文模式：系统无衬线字体（同 WorkBuddy 输入框：SF Pro / 苹方），字距压平防遮字 */
   body.en{
-    font-family:"Palatino","Palatino Linotype","Book Antiqua","Georgia","Times New Roman",serif;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC","Helvetica Neue",Arial,sans-serif;
     line-height:1.75;
   }
-  body.en .btn{letter-spacing:.08em;text-indent:.08em}
-  body.en .kicker,body.en #d-react .choice-label,body.en h2,body.en .hud-box{letter-spacing:.12em;text-indent:.12em}
-  body.en .opt{letter-spacing:.03em;text-indent:.03em}
-  body.en .choice-name{letter-spacing:.03em}
+  body.en *{letter-spacing:.02em !important;text-indent:.02em !important}
+  /* 英文长单词（commercial 等）比窄卡片还宽：允许断词换行，手机上字号略缩 */
+  body.en .opt .t,body.en .opt .s{overflow-wrap:break-word;word-break:break-word}
+  body.en .opt .t{font-size:15px}
   #stage{min-height:100vh;display:flex;justify-content:center}
   .screen{
     display:none;width:100%;max-width:720px;
@@ -109,6 +109,7 @@
     #sn-toggle{padding:0 11px;gap:0}
     #sn-toggle .sn-t{display:none}
     #d-kicker{font-size:12px;letter-spacing:.28em;text-indent:.28em}
+    body.en .opt .t{font-size:13.5px}
     /* 事件页（冬季出发等）：手机上内容整体垂直居中，别堆在顶部留一大片空白 */
     #s-event{min-height:100vh;justify-content:center;padding-bottom:64px}
   }
